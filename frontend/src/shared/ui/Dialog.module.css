@@ -1,0 +1,37 @@
+.dialog {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  width: min(560px, 92vw);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.dialog::backdrop {
+  background: rgb(43 33 24 / 35%);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.close {
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.body {
+  padding: 1rem 1.25rem 1.25rem;
+}

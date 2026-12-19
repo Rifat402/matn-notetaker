@@ -1,0 +1,5 @@
+# Unix line endings everywhere: the app runs on Linux and the formatter expects them.
+* text=auto eol=lf
+*.png binary
+*.ttf binary
+*.woff2 binary

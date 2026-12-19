@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+blob-report/
+e2e/.auth/
+
+# Local launcher
+/run.ps1
+/run.cmd
+
+# Java build output
+library-reader/target/
+
+# Database backups (contain everyone's notes and password hashes)
+/backups/

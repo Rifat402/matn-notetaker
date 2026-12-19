@@ -1,0 +1,35 @@
+.scope {
+  color: var(--ink-soft);
+  margin-top: 0;
+}
+
+.layouts {
+  border: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.layouts legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.layout {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+
+.layout span {
+  display: flex;
+  flex-direction: column;
+}
+
+.layout small {
+  color: var(--ink-soft);
+}

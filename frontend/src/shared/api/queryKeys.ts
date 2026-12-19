@@ -1,0 +1,26 @@
+import type { AnnotationKind } from '@matn/contracts';
+
+export interface NotesFilters {
+  q?: string;
+  bookId?: string;
+  tagId?: string;
+  kind?: AnnotationKind;
+}
+
+/**
+ * Every server-state cache key in one place, built hierarchically so that a
+ * prefix (e.g. ['annotations']) invalidates everything beneath it.
+ */
+export const queryKeys = {
+  session: ['session'] as const,
+  shelf: ['shelf'] as const,
+  tags: ['tags'] as const,
+  shamelaLibrary: (q: string) => ['shamela-library', q] as const,
+  book: (bookId: string) => ['books', bookId] as const,
+  toc: (bookId: string) => ['books', bookId, 'toc'] as const,
+  page: (bookId: string, pageIndex: number) => ['books', bookId, 'pages', pageIndex] as const,
+  annotations: ['annotations'] as const,
+  pageAnnotations: (bookId: string, pageIndex: number) =>
+    ['annotations', 'page', bookId, pageIndex] as const,
+  notesIndex: (filters: NotesFilters) => ['annotations', 'index', filters] as const,
+};

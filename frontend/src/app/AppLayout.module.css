@@ -1,0 +1,47 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0.6rem 1.5rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.brand span {
+  font-family: var(--font-matn);
+  font-size: 1.4rem;
+  color: #e3cfa1;
+}
+
+.header nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+.header nav a {
+  color: #e8efe9;
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.header nav a[aria-current='page'] {
+  background: rgb(255 255 255 / 15%);
+  color: #fff;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user button {
+  color: inherit;
+}

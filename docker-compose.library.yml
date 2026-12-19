@@ -1,0 +1,27 @@
+# Overlay: read books from a local Shamela 4 library instead of shamela.ws.
+# The library is mounted read-only; it stays the Shamela program's.
+#   SHAMELA_LIBRARY_PATH=C:/shamela/database
+#   docker compose -f docker-compose.yml -f docker-compose.library.yml up -d --build --wait
+services:
+  library-reader:
+    build:
+      context: library-reader
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    volumes:
+      - ${SHAMELA_LIBRARY_PATH:?Set SHAMELA_LIBRARY_PATH to the 'database' folder of the Shamela program}:/shamela:ro
+
+  backend:
+    # Independent: the app starts and works without the reader; only importing
+    # from the local library needs it.
+    depends_on:
+      library-reader:
+        condition: service_started
+        required: false
+    environment:
+      SHAMELA_SOURCE: library
+      SHAMELA_LIBRARY_URL: http://library-reader:8091

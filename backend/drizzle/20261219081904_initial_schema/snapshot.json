@@ -1,0 +1,2042 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3b2d3cde-e9c8-461d-ae72-c17f29fe57e0",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "annotation_color"
+      ],
+      "writes": [
+        "s|enum|public.annotation_color",
+        "n|enum|public.annotation_color",
+        "e|enum|public.annotation_color",
+        "n|type|public.annotation_color"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "annotation_kind"
+      ],
+      "writes": [
+        "s|enum|public.annotation_kind",
+        "n|enum|public.annotation_kind",
+        "e|enum|public.annotation_kind",
+        "n|type|public.annotation_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "book_source"
+      ],
+      "writes": [
+        "s|enum|public.book_source",
+        "n|enum|public.book_source",
+        "e|enum|public.book_source",
+        "n|type|public.book_source"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotation_tags"
+      ],
+      "writes": [
+        "s|tbl|public.annotation_tags",
+        "n|tbl|public.annotation_tags",
+        "e|tbl|public.annotation_tags",
+        "n|rel|public.annotation_tags",
+        "n|type|public.annotation_tags",
+        "n|rel|public.annotation_tags_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotations"
+      ],
+      "writes": [
+        "s|tbl|public.annotations",
+        "n|tbl|public.annotations",
+        "e|tbl|public.annotations",
+        "n|rel|public.annotations",
+        "n|type|public.annotations",
+        "n|rel|public.annotations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.annotation_kind",
+        "n|enum|public.annotation_color"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|tbl|public.authors",
+        "n|tbl|public.authors",
+        "e|tbl|public.authors",
+        "n|rel|public.authors",
+        "n|type|public.authors",
+        "n|rel|public.authors_pkey",
+        "n|rel|public.authors_shamela_author_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "book_pages"
+      ],
+      "writes": [
+        "s|tbl|public.book_pages",
+        "n|tbl|public.book_pages",
+        "e|tbl|public.book_pages",
+        "n|rel|public.book_pages",
+        "n|type|public.book_pages",
+        "n|rel|public.book_pages_pkey",
+        "n|rel|public.book_pages_book_page_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|tbl|public.books",
+        "n|tbl|public.books",
+        "e|tbl|public.books",
+        "n|rel|public.books",
+        "n|type|public.books",
+        "n|rel|public.books_pkey",
+        "n|rel|public.books_shamela_book_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.book_source"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "shelf_entries"
+      ],
+      "writes": [
+        "s|tbl|public.shelf_entries",
+        "n|tbl|public.shelf_entries",
+        "e|tbl|public.shelf_entries",
+        "n|rel|public.shelf_entries",
+        "n|type|public.shelf_entries",
+        "n|rel|public.shelf_entries_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tags"
+      ],
+      "writes": [
+        "s|tbl|public.tags",
+        "n|tbl|public.tags",
+        "e|tbl|public.tags",
+        "n|rel|public.tags",
+        "n|type|public.tags",
+        "n|rel|public.tags_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "toc_entries"
+      ],
+      "writes": [
+        "s|tbl|public.toc_entries",
+        "n|tbl|public.toc_entries",
+        "e|tbl|public.toc_entries",
+        "n|rel|public.toc_entries",
+        "n|type|public.toc_entries",
+        "n|rel|public.toc_entries_pkey",
+        "n|rel|public.toc_entries_book_page_title_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|tbl|public.users",
+        "n|tbl|public.users",
+        "e|tbl|public.users",
+        "n|rel|public.users",
+        "n|type|public.users",
+        "n|rel|public.users_pkey",
+        "n|rel|public.users_email_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annotation_tags",
+        "annotation_tags_tag_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.annotation_tags_tag_id_idx",
+        "n|idx|public.annotation_tags_tag_id_idx",
+        "e|idx|public.annotation_tags_tag_id_idx",
+        "n|rel|public.annotation_tags_tag_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annotation_tags",
+        "n|sch|public",
+        "n|col|public.annotation_tags.tag_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annotations",
+        "annotations_user_page_idx"
+      ],
+      "writes": [
+        "s|idx|public.annotations_user_page_idx",
+        "n|idx|public.annotations_user_page_idx",
+        "e|idx|public.annotations_user_page_idx",
+        "n|rel|public.annotations_user_page_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|col|public.annotations.user_id",
+        "n|col|public.annotations.page_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annotations",
+        "annotations_page_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.annotations_page_id_idx",
+        "n|idx|public.annotations_page_id_idx",
+        "e|idx|public.annotations_page_id_idx",
+        "n|rel|public.annotations_page_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|col|public.annotations.page_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annotations",
+        "annotations_user_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.annotations_user_created_idx",
+        "n|idx|public.annotations_user_created_idx",
+        "e|idx|public.annotations_user_created_idx",
+        "n|rel|public.annotations_user_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|col|public.annotations.user_id",
+        "n|col|public.annotations.created_at",
+        "n|col|public.annotations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "authors",
+        "authors_manual_name_key"
+      ],
+      "writes": [
+        "s|idx|public.authors_manual_name_key",
+        "n|idx|public.authors_manual_name_key",
+        "e|idx|public.authors_manual_name_key",
+        "n|rel|public.authors_manual_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "n|col|public.authors.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books",
+        "books_owner_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.books_owner_id_idx",
+        "n|idx|public.books_owner_id_idx",
+        "e|idx|public.books_owner_id_idx",
+        "n|rel|public.books_owner_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shelf_entries",
+        "shelf_entries_book_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.shelf_entries_book_id_idx",
+        "n|idx|public.shelf_entries_book_id_idx",
+        "e|idx|public.shelf_entries_book_id_idx",
+        "n|rel|public.shelf_entries_book_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.shelf_entries",
+        "n|sch|public",
+        "n|col|public.shelf_entries.book_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tags",
+        "tags_user_name_key"
+      ],
+      "writes": [
+        "s|idx|public.tags_user_name_key",
+        "n|idx|public.tags_user_name_key",
+        "e|idx|public.tags_user_name_key",
+        "n|rel|public.tags_user_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.tags",
+        "n|sch|public",
+        "n|col|public.tags.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "toc_entries",
+        "toc_entries_parent_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.toc_entries_parent_id_idx",
+        "n|idx|public.toc_entries_parent_id_idx",
+        "e|idx|public.toc_entries_parent_id_idx",
+        "n|rel|public.toc_entries_parent_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.toc_entries",
+        "n|sch|public",
+        "n|col|public.toc_entries.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotation_tags"
+      ],
+      "writes": [
+        "s|fk|public.annotation_tags.annotation_tags_annotation_id_annotations_id_fkey",
+        "n|fk|public.annotation_tags.annotation_tags_annotation_id_annotations_id_fkey",
+        "e|fk|public.annotation_tags.annotation_tags_annotation_id_annotations_id_fkey",
+        "n|con|public.annotation_tags.annotation_tags_annotation_id_annotations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annotation_tags",
+        "n|sch|public",
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|col|public.annotation_tags.annotation_id",
+        "n|col|public.annotations.id",
+        "e|uniqueness|public.annotations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotation_tags"
+      ],
+      "writes": [
+        "s|fk|public.annotation_tags.annotation_tags_tag_id_tags_id_fkey",
+        "n|fk|public.annotation_tags.annotation_tags_tag_id_tags_id_fkey",
+        "e|fk|public.annotation_tags.annotation_tags_tag_id_tags_id_fkey",
+        "n|con|public.annotation_tags.annotation_tags_tag_id_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annotation_tags",
+        "n|sch|public",
+        "n|tbl|public.tags",
+        "n|sch|public",
+        "n|col|public.annotation_tags.tag_id",
+        "n|col|public.tags.id",
+        "e|uniqueness|public.tags.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotations"
+      ],
+      "writes": [
+        "s|fk|public.annotations.annotations_user_id_users_id_fkey",
+        "n|fk|public.annotations.annotations_user_id_users_id_fkey",
+        "e|fk|public.annotations.annotations_user_id_users_id_fkey",
+        "n|con|public.annotations.annotations_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.annotations.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annotations"
+      ],
+      "writes": [
+        "s|fk|public.annotations.annotations_page_id_book_pages_id_fkey",
+        "n|fk|public.annotations.annotations_page_id_book_pages_id_fkey",
+        "e|fk|public.annotations.annotations_page_id_book_pages_id_fkey",
+        "n|con|public.annotations.annotations_page_id_book_pages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|tbl|public.book_pages",
+        "n|sch|public",
+        "n|col|public.annotations.page_id",
+        "n|col|public.book_pages.id",
+        "e|uniqueness|public.book_pages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "book_pages"
+      ],
+      "writes": [
+        "s|fk|public.book_pages.book_pages_book_id_books_id_fkey",
+        "n|fk|public.book_pages.book_pages_book_id_books_id_fkey",
+        "e|fk|public.book_pages.book_pages_book_id_books_id_fkey",
+        "n|con|public.book_pages.book_pages_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.book_pages",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.book_pages.book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|fk|public.books.books_owner_id_users_id_fkey",
+        "n|fk|public.books.books_owner_id_users_id_fkey",
+        "e|fk|public.books.books_owner_id_users_id_fkey",
+        "n|con|public.books.books_owner_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.books.owner_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|fk|public.books.books_author_id_authors_id_fkey",
+        "n|fk|public.books.books_author_id_authors_id_fkey",
+        "e|fk|public.books.books_author_id_authors_id_fkey",
+        "n|con|public.books.books_author_id_authors_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "n|col|public.books.author_id",
+        "n|col|public.authors.id",
+        "e|uniqueness|public.authors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shelf_entries"
+      ],
+      "writes": [
+        "s|fk|public.shelf_entries.shelf_entries_user_id_users_id_fkey",
+        "n|fk|public.shelf_entries.shelf_entries_user_id_users_id_fkey",
+        "e|fk|public.shelf_entries.shelf_entries_user_id_users_id_fkey",
+        "n|con|public.shelf_entries.shelf_entries_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shelf_entries",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.shelf_entries.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shelf_entries"
+      ],
+      "writes": [
+        "s|fk|public.shelf_entries.shelf_entries_book_id_books_id_fkey",
+        "n|fk|public.shelf_entries.shelf_entries_book_id_books_id_fkey",
+        "e|fk|public.shelf_entries.shelf_entries_book_id_books_id_fkey",
+        "n|con|public.shelf_entries.shelf_entries_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shelf_entries",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.shelf_entries.book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tags"
+      ],
+      "writes": [
+        "s|fk|public.tags.tags_user_id_users_id_fkey",
+        "n|fk|public.tags.tags_user_id_users_id_fkey",
+        "e|fk|public.tags.tags_user_id_users_id_fkey",
+        "n|con|public.tags.tags_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tags",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.tags.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "toc_entries"
+      ],
+      "writes": [
+        "s|fk|public.toc_entries.toc_entries_book_id_books_id_fkey",
+        "n|fk|public.toc_entries.toc_entries_book_id_books_id_fkey",
+        "e|fk|public.toc_entries.toc_entries_book_id_books_id_fkey",
+        "n|con|public.toc_entries.toc_entries_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.toc_entries",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.toc_entries.book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "toc_entries"
+      ],
+      "writes": [
+        "s|fk|public.toc_entries.toc_entries_parent_id_toc_entries_id_fkey",
+        "n|fk|public.toc_entries.toc_entries_parent_id_toc_entries_id_fkey",
+        "e|fk|public.toc_entries.toc_entries_parent_id_toc_entries_id_fkey",
+        "n|con|public.toc_entries.toc_entries_parent_id_toc_entries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.toc_entries",
+        "n|sch|public",
+        "n|tbl|public.toc_entries",
+        "n|sch|public",
+        "n|col|public.toc_entries.parent_id",
+        "n|col|public.toc_entries.id",
+        "e|uniqueness|public.toc_entries.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "annotation_tags",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "annotations",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "authors",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "book_pages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "books",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "shelf_entries",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "tags",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "toc_entries",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "users",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "annotation_color",
+      "values": [
+        "yellow",
+        "green",
+        "blue",
+        "pink",
+        "red",
+        "black"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "annotation_kind",
+      "values": [
+        "highlight",
+        "underline",
+        "note",
+        "ink"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "book_source",
+      "values": [
+        "shamela",
+        "manual"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "annotation_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "tag_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "page_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "kind",
+      "type": "annotation_kind",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "color",
+      "type": "annotation_color",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "start_offset",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "end_offset",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "body",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "ink_path",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "shamela_author_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "book_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "page_index",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "volume",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "printed_page",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "body",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "footnotes",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "fetched_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "source",
+      "type": "book_source",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "shamela_book_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "owner_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "author_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "publisher",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "page_count",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "book_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "last_page_index",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "added_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "book_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "parent_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "page_index",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "password_hash",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "display_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "annotation_tags_tag_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tag_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_user_page_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "page_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_page_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "page_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_user_created_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "authors_manual_name_key",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "name",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"shamela_author_id\" IS NULL",
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_owner_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "owner_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "shelf_entries_book_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "book_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "tags_user_name_key",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "lower(\"name\")",
+          "isExpression": true,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "toc_entries_parent_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "parent_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "annotation_tags_annotation_id_annotations_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "annotation_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "annotations",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "annotation_tags_tag_id_tags_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "tag_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "tags",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_page_id_book_pages_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "page_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "book_pages",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "book_pages_book_id_books_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "book_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "books",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_owner_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "owner_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_author_id_authors_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "author_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "authors",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "shelf_entries_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "shelf_entries_book_id_books_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "book_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "books",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "tags_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "toc_entries_book_id_books_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "book_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "books",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "toc_entries_parent_id_toc_entries_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "parent_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "toc_entries",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "annotation_tags",
+      "name": "annotation_tags_pkey",
+      "columns": [
+        "annotation_id",
+        "tag_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "shelf_entries",
+      "name": "shelf_entries_pkey",
+      "columns": [
+        "user_id",
+        "book_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "authors_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "book_pages_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "tags",
+      "name": "tags_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "toc_entries_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "users_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "book_pages_book_page_key",
+      "nameExplicit": true,
+      "columns": [
+        "book_id",
+        "page_index"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "toc_entries",
+      "name": "toc_entries_book_page_title_key",
+      "nameExplicit": true,
+      "columns": [
+        "book_id",
+        "page_index",
+        "title"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "authors",
+      "name": "authors_shamela_author_id_key",
+      "nameExplicit": false,
+      "columns": [
+        "shamela_author_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_shamela_book_id_key",
+      "nameExplicit": false,
+      "columns": [
+        "shamela_book_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "users_email_key",
+      "nameExplicit": false,
+      "columns": [
+        "email"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "annotations",
+      "name": "annotations_shape",
+      "value": "(\"kind\" = 'ink' AND \"ink_path\" IS NOT NULL AND \"start_offset\" IS NULL AND \"end_offset\" IS NULL)\n       OR (\"kind\" <> 'ink' AND \"ink_path\" IS NULL AND \"start_offset\" >= 0 AND \"end_offset\" > \"start_offset\")",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "book_pages",
+      "name": "book_pages_page_index_positive",
+      "value": "\"page_index\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_page_count_positive",
+      "value": "\"page_count\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "books",
+      "name": "books_source_identity",
+      "value": "(\"source\" = 'shamela' AND \"shamela_book_id\" IS NOT NULL AND \"owner_id\" IS NULL)\n       OR (\"source\" = 'manual' AND \"shamela_book_id\" IS NULL AND \"owner_id\" IS NOT NULL)",
+      "entityType": "checks"
+    }
+  ]
+}

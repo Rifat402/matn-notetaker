@@ -1,0 +1,39 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.chips {
+  display: contents;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 0 0.15rem 0 0.5rem;
+  background: #fffaf0;
+}
+
+.chip button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  line-height: 1;
+}
+
+.add input {
+  border: none;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
+  font-size: 0.8rem;
+  width: 6rem;
+  padding: 0.1rem;
+}

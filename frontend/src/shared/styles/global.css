@@ -1,0 +1,74 @@
+@import '@fontsource/amiri/400.css';
+@import '@fontsource/amiri/700.css';
+
+:root {
+  --paper: #fbf6e9;
+  --paper-edge: #efe5c9;
+  --desk: #e9e4d8;
+  --ink: #2b2118;
+  --ink-soft: #6b5d4b;
+  --accent: #2f5d50;
+  --accent-ink: #ffffff;
+  --gold: #b08d57;
+  --danger: #a12b2b;
+  --line: #d8ccb0;
+  --surface: #ffffff;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgb(43 33 24 / 8%), 0 8px 24px rgb(43 33 24 / 10%);
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-matn: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  color: var(--ink);
+  background: var(--desk);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+[lang='ar'],
+.arabic {
+  font-family: var(--font-matn);
+}
+
+@media print {
+  :root {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

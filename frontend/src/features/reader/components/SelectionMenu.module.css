@@ -1,0 +1,25 @@
+.menu {
+  position: fixed;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  background: var(--ink);
+  border-radius: 8px;
+  padding: 3px;
+  box-shadow: var(--shadow);
+  z-index: 20;
+}
+
+.menu button {
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.menu button:hover {
+  background: rgb(255 255 255 / 15%);
+}

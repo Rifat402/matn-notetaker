@@ -1,0 +1,100 @@
+.paper {
+  position: relative;
+  background:
+    radial-gradient(ellipse at top left, rgb(255 255 255 / 60%), transparent 60%),
+    linear-gradient(to left, rgb(0 0 0 / 5%), transparent 3%),
+    var(--paper);
+  border: 1px solid var(--paper-edge);
+  box-shadow:
+    0 1px 1px rgb(43 33 24 / 10%),
+    4px 6px 0 -2px #f4ecd6,
+    4px 6px 0 -1px var(--paper-edge),
+    var(--shadow);
+  padding: 2.5rem 3rem 3.5rem;
+  min-height: 70vh;
+}
+
+.runningHead {
+  display: flex;
+  justify-content: space-between;
+  direction: rtl;
+  font-family: var(--font-matn);
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.35rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.matn {
+  font-family: var(--font-matn);
+  font-size: calc(1.45rem * var(--font-scale, 1));
+  line-height: 2.15;
+  white-space: pre-wrap;
+  text-align: justify;
+  color: var(--ink);
+}
+
+.matn ::selection {
+  background: rgb(176 141 87 / 35%);
+}
+
+.tool-highlight .matn,
+.tool-underline .matn,
+.tool-note .matn {
+  cursor: text;
+}
+
+.tool-eraser .matn :global(.mark) {
+  cursor: pointer;
+}
+
+.hamesh {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-matn);
+  font-size: calc(1.05rem * var(--font-scale, 1));
+  line-height: 1.9;
+  white-space: pre-wrap;
+  color: var(--ink-soft);
+}
+
+.folio {
+  position: absolute;
+  bottom: 1rem;
+  inset-inline: 0;
+  text-align: center;
+  font-family: var(--font-matn);
+  color: var(--ink-soft);
+}
+
+.paper :global(.mark) {
+  border-radius: 2px;
+  cursor: pointer;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  text-decoration-skip-ink: none;
+}
+
+.paper :global(.mark-underline) {
+  text-decoration-line: underline;
+}
+
+.paper :global(.mark-note) {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+}
+
+.paper :global(.mark-active) {
+  outline: 1px solid var(--gold);
+  outline-offset: 1px;
+}
+
+@media print {
+  .paper {
+    box-shadow: none;
+    border: none;
+    min-height: auto;
+  }
+}

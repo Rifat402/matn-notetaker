@@ -1,0 +1,18 @@
+# Overlay for end-to-end tests: a local stand-in for Shamela, and plain-HTTP cookies.
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+services:
+  shamela-stub:
+    build:
+      context: e2e/shamela-stub
+
+  backend:
+    depends_on:
+      shamela-stub:
+        condition: service_started
+    environment:
+      SHAMELA_BASE_URL: http://shamela-stub:8090
+      SHAMELA_MIN_INTERVAL_MS: '0'
+      COOKIE_SECURE: 'false'
+      # Every e2e test signs up from the same address.
+      AUTH_RATE_LIMIT: '1000'
+      EXPORT_RATE_LIMIT: '1000'

@@ -1,0 +1,25 @@
+{
+  "name": "matn-notetaker",
+  "private": true,
+  "description": "Annotate Islamic mutun from al-Maktaba al-Shamela like a physical book, index the notes, and export them to PDF.",
+  "workspaces": [
+    "packages/contracts",
+    "backend",
+    "frontend",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:contracts": "npm run build -w @matn/contracts",
+    "build": "npm run build:contracts && npm run build -w backend && npm run build -w frontend",
+    "test": "npm run build:contracts && npm test -w @matn/contracts && npm test -w backend && npm run test:e2e -w backend && npm test -w frontend",
+    "test:unit": "npm run build:contracts && npm test -w @matn/contracts && npm test -w backend && npm test -w frontend",
+    "test:api": "npm run build:contracts && npm run test:e2e -w backend",
+    "test:e2e": "npm test -w e2e",
+    "test:library-reader": "docker build --target build library-reader",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "typecheck": "npm run build:contracts && npm run typecheck -w backend && npm run typecheck -w frontend"
+  }
+}
