@@ -12,7 +12,7 @@ export const book: BookDto = {
   pageCount: 3,
 };
 
-export const shelfEntry: ShelfEntryDto = { book, lastPageIndex: 2, annotationCount: 4, addedAt: '2026-01-01T00:00:00Z' };
+export const shelfEntry: ShelfEntryDto = { id: 'e0000000-0000-4000-8000-000000000001', book, folderId: null, lastPageIndex: 2, annotationCount: 4, addedAt: '2026-01-01T00:00:00Z' };
 
 export const page = (pageIndex = 1, body = 'الكلام هو اللفظ المركب المفيد بالوضع'): BookPageDto => ({
   bookId: book.id,

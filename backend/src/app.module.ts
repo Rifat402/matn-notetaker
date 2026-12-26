@@ -6,10 +6,12 @@ import { BooksModule } from './books/books.module.js';
 import { envSchema } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ExportsModule } from './exports/exports.module.js';
+import { FoldersModule } from './folders/folders.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ImportsModule } from './imports/imports.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { ShelfModule } from './shelf/shelf.module.js';
+import { SourcesModule } from './sources/sources.module.js';
 import { TagsModule } from './tags/tags.module.js';
 
 @Module({
@@ -23,9 +25,11 @@ import { TagsModule } from './tags/tags.module.js';
     BooksModule,
     ImportsModule,
     ShelfModule,
+    FoldersModule,
     TagsModule,
     AnnotationsModule,
     ExportsModule,
+    SourcesModule,
   ],
 })
 export class AppModule {}

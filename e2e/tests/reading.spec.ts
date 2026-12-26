@@ -49,7 +49,8 @@ test.describe('Reading and annotating a matn', () => {
     await expect(note.getByRole('list', { name: 'Tags' })).toContainText('تعريفات');
 
     await page.reload();
-    await expect(page.getByRole('article', { name: 'Margin note' }).getByLabel('Note')).toHaveValue('أي: المركب تركيبا إسناديا');
+    // A saved note shows as formatted text, and opens for editing when clicked.
+    await expect(page.getByRole('article', { name: 'Margin note' }).getByRole('button', { name: 'أي: المركب تركيبا إسناديا' })).toBeVisible();
   });
 
   test('draws with the pen and erases the stroke', async ({ page, student: _student }) => {

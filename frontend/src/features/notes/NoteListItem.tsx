@@ -1,5 +1,6 @@
 import { ANNOTATION_PALETTE, type AnnotationIndexItemDto } from '@matn/contracts';
 import { Link } from 'react-router';
+import { FormattedText } from '../../shared/ui/FormattedText';
 import styles from './NoteListItem.module.css';
 
 const KIND_LABELS: Record<AnnotationIndexItemDto['kind'], string> = {
@@ -27,7 +28,7 @@ export function NoteListItem({ note }: { note: AnnotationIndexItemDto }) {
       )}
       {note.body && (
         <p className={styles.body} dir="auto">
-          {note.body}
+          <FormattedText text={note.body} />
         </p>
       )}
       {note.tags.length > 0 && (

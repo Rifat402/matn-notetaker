@@ -16,7 +16,7 @@ interface ExportDialogProps {
 
 const LAYOUTS: Array<{ value: ExportLayout; title: string; description: string }> = [
   { value: 'excerpts', title: 'Excerpts', description: 'Only the passages you marked, each with its note. Good for revision.' },
-  { value: 'pages', title: 'Annotated pages', description: 'Every annotated page in full with your marks and numbered notes, like the book itself.' },
+  { value: 'pages', title: 'Annotated pages', description: 'Every annotated page in full with your marks, and each note in the margin beside its passage, as you would write in the book.' },
 ];
 
 export function ExportDialog({ open, onClose, bookId, tagId, scopeLabel }: ExportDialogProps) {

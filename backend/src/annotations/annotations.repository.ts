@@ -30,6 +30,8 @@ export interface AnnotationChanges {
 
 export interface AnnotationFilter {
   bookId?: string;
+  /** Only with bookId: one page of that book. */
+  pageIndex?: number;
   tagId?: string;
   kind?: AnnotationKind;
   q?: string;
@@ -158,6 +160,7 @@ export class AnnotationsRepository {
   private filterConditions(userId: string, filter: AnnotationFilter): SQL[] {
     const conditions: SQL[] = [eq(annotations.userId, userId)];
     if (filter.bookId) conditions.push(eq(bookPages.bookId, filter.bookId));
+    if (filter.pageIndex !== undefined) conditions.push(eq(bookPages.pageIndex, filter.pageIndex));
     if (filter.kind) conditions.push(eq(annotations.kind, filter.kind));
     if (filter.tagId) conditions.push(this.hasTag(filter.tagId));
     if (filter.q) conditions.push(this.matchesText(filter.q));

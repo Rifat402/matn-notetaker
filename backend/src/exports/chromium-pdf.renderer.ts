@@ -1,8 +1,8 @@
 import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import puppeteer, { type Browser } from 'puppeteer-core';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import type { Env } from '../config/env.schema.js';
-import { PdfRenderer } from './pdf-renderer.js';
+import { PdfRenderer, type LayoutBox } from './pdf-renderer.js';
 
 const FOOTER = `<div style="width:100%;font-size:8pt;color:#888;text-align:center;font-family:serif">
 <span class="pageNumber"></span> / <span class="totalPages"></span></div>`;
@@ -21,7 +21,39 @@ export class ChromiumPdfRenderer extends PdfRenderer implements OnApplicationShu
     super();
   }
 
-  async render(html: string): Promise<Uint8Array> {
+  render(html: string): Promise<Uint8Array> {
+    return this.withDocument(html, (page) =>
+      page.pdf({
+        format: 'A4',
+        printBackground: true,
+        preferCSSPageSize: true,
+        displayHeaderFooter: true,
+        headerTemplate: '<span></span>',
+        footerTemplate: FOOTER,
+      }),
+    );
+  }
+
+  /**
+   * Reads positions through DevTools, which works while the document's own
+   * scripts stay disabled. Fonts are not hinted (see launch), so the screen
+   * layout measured here breaks lines exactly as the printed one does.
+   */
+  measure(html: string): Promise<Map<string, LayoutBox>> {
+    return this.withDocument(html, async (page) => {
+      const boxes = await page.$$eval('[data-measure]', (elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect();
+          const box = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width, height: rect.height };
+          return [(element as HTMLElement).dataset.measure ?? '', box] as const;
+        }),
+      );
+      return new Map(boxes);
+    });
+  }
+
+  /** Loads the document in a fresh tab with scripts and network turned off. */
+  private async withDocument<T>(html: string, use: (page: Page) => Promise<T>): Promise<T> {
     const browser = await this.getBrowser();
     const page = await browser.newPage();
     try {
@@ -29,14 +61,7 @@ export class ChromiumPdfRenderer extends PdfRenderer implements OnApplicationShu
       await page.setRequestInterception(true);
       page.on('request', (request) => void (request.url().startsWith('data:') ? request.continue() : request.abort()));
       await page.setContent(html, { waitUntil: 'load' });
-      return await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        preferCSSPageSize: true,
-        displayHeaderFooter: true,
-        headerTemplate: '<span></span>',
-        footerTemplate: FOOTER,
-      });
+      return await use(page);
     } finally {
       await page.close();
     }

@@ -42,8 +42,15 @@ export interface BookDto {
   pageCount: number;
 }
 
+/**
+ * One place a book has on the student's shelf. The same book may have several
+ * (one per folder); its notes and reading position are shared by all of them.
+ */
 export interface ShelfEntryDto {
+  id: string;
   book: BookDto;
+  /** The student's folder holding this book, or null when it sits loose on the shelf. */
+  folderId: string | null;
   lastPageIndex: number;
   annotationCount: number;
   addedAt: string;

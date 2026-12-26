@@ -1,0 +1,61 @@
+.editor {
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.2rem;
+}
+
+.styleButton {
+  min-width: 1.6rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.8rem/1.4 var(--font-ui);
+  cursor: pointer;
+}
+
+.styleButton:hover {
+  background: var(--paper-edge);
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+.body {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: vertical;
+  font-family: 'Amiri', var(--font-ui);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  padding: 0;
+}
+
+.body:focus {
+  outline: none;
+}
+
+@media print {
+  .toolbar {
+    display: none;
+  }
+
+  .body {
+    resize: none;
+  }
+}

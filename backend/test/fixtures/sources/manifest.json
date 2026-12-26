@@ -1,0 +1,7 @@
+{
+  "datasets": {
+    "quran": { "file": "quran.txt", "version": "test-1" },
+    "bukhari": { "file": "bukhari.jsonl", "version": "test-1" },
+    "muslim": { "file": "muslim.jsonl", "version": "test-1" }
+  }
+}

@@ -1,4 +1,4 @@
-import type { AnnotationKind } from '@matn/contracts';
+import type { AnnotationKind, SourceCollection } from '@matn/contracts';
 
 export interface NotesFilters {
   q?: string;
@@ -15,6 +15,7 @@ export const queryKeys = {
   session: ['session'] as const,
   shelf: ['shelf'] as const,
   tags: ['tags'] as const,
+  folders: ['folders'] as const,
   shamelaLibrary: (q: string) => ['shamela-library', q] as const,
   book: (bookId: string) => ['books', bookId] as const,
   toc: (bookId: string) => ['books', bookId, 'toc'] as const,
@@ -23,4 +24,6 @@ export const queryKeys = {
   pageAnnotations: (bookId: string, pageIndex: number) =>
     ['annotations', 'page', bookId, pageIndex] as const,
   notesIndex: (filters: NotesFilters) => ['annotations', 'index', filters] as const,
+  sourceLookup: (collection: SourceCollection, ref: string) => ['sources', collection, 'lookup', ref] as const,
+  sourceSearch: (collection: SourceCollection, q: string) => ['sources', collection, 'search', q] as const,
 };

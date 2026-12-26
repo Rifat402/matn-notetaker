@@ -1,8 +1,10 @@
 import { ANNOTATION_COLORS, ANNOTATION_PALETTE, type AnnotationDto, type UpdateAnnotationInput } from '@matn/contracts';
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useState, type Ref } from 'react';
+import { FormattedText } from '../../../shared/ui/FormattedText';
 import { TagPicker } from '../../tags/TagPicker';
 import { isPending } from '../hooks/useAnnotationMutations';
 import styles from './NoteCard.module.css';
+import { NoteEditor } from './NoteEditor';
 
 const QUOTE_PREVIEW_LENGTH = 70;
 
@@ -21,7 +23,8 @@ interface NoteCardProps {
 export function NoteCard({ annotation, quote, active, top, onActivate, onChange, onDelete, ref }: NoteCardProps) {
   const [draft, setDraft] = useState(annotation.body ?? '');
   const [savedBody, setSavedBody] = useState(annotation.body);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Written notes show their formatting; the editor opens when the student clicks into one. */
+  const [editing, setEditing] = useState(false);
   const saving = isPending(annotation);
 
   // The server's copy changed (saved, or edited elsewhere): show it.
@@ -29,13 +32,13 @@ export function NoteCard({ annotation, quote, active, top, onActivate, onChange,
     setSavedBody(annotation.body);
     setDraft(annotation.body ?? '');
   }
-  useEffect(() => {
-    if (active && !annotation.body) textareaRef.current?.focus();
-  }, [active, annotation.body]);
 
   const save = () => {
+    setEditing(false);
     if (draft.trim() !== (annotation.body ?? '')) onChange({ body: draft.trim() || null });
   };
+  // Keyed on the saved text, not the draft: a new note stays in the editor while its first words are typed.
+  const showEditor = editing || !annotation.body;
 
   return (
     <article
@@ -51,18 +54,29 @@ export function NoteCard({ annotation, quote, active, top, onActivate, onChange,
           {quote.length > QUOTE_PREVIEW_LENGTH ? `${quote.slice(0, QUOTE_PREVIEW_LENGTH)}…` : quote}
         </p>
       )}
-      <textarea
-        ref={textareaRef}
-        className={styles.body}
-        aria-label="Note"
-        placeholder="Write a note…"
-        dir="auto"
-        rows={Math.min(8, Math.max(2, draft.split('\n').length))}
-        value={draft}
-        disabled={saving}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={save}
-      />
+      {showEditor ? (
+        <NoteEditor
+          value={draft}
+          onChange={setDraft}
+          onDone={save}
+          disabled={saving}
+          // A new note, or one the student just clicked into, is ready for typing.
+          autoFocus={editing || (active && !annotation.body)}
+        />
+      ) : (
+        <div
+          className={styles.text}
+          // Named by its own text, so screen readers read the note; the title says what a click does.
+          role="button"
+          tabIndex={0}
+          title="Edit note"
+          dir="auto"
+          onFocus={() => setEditing(true)}
+          onClick={() => setEditing(true)}
+        >
+          <FormattedText text={draft} />
+        </div>
+      )}
       {active && !saving && (
         <footer className={styles.footer}>
           <TagPicker selected={annotation.tags} onChange={(tagIds) => onChange({ tagIds })} />

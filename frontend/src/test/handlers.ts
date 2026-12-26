@@ -10,6 +10,7 @@ export function useSessionAs(current: UserDto | null = user) {
       current ? HttpResponse.json(current) : HttpResponse.json({ statusCode: 401, message: 'Unauthorized' }, { status: 401 }),
     ),
     http.get('/api/tags', () => HttpResponse.json([])),
+    http.get('/api/folders', () => HttpResponse.json([])),
   );
 }
 

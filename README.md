@@ -6,10 +6,14 @@ al-Maktaba al-Shamela (or paste one in), then mark it up the way you would a pri
 - **Highlighter, underline and margin notes** on exact passages, in six ink colours
 - **Pen** for free-hand marks drawn straight onto the page
 - **Tags** on notes (تعريفات, خلاف, فائدة…) to gather them across books
+- **Bold, italic and underline** in notes (`Ctrl+B`/`I`/`U`)
+- **Quote the Quran and the six books** from inside a note: type `\quran.2:255`, `\bukhari.1234`
+  or `\مسلم.٨٫١` for a reference, or `\quran."الحمد لله"` to search, then pick from the list.
+  English or Arabic command names and digits both work; typing `\` alone lists the sources
 - **Notes index**: search every note and marked passage, with or without harakat
   (`واقسامه` finds `وَأَقْسَامُهُ`, `الي` finds `إِلَى`), and filter by book, tag or kind of mark
-- **PDF export**, either as a list of excerpts or as the annotated pages themselves with
-  numbered margin notes and your drawings, typeset in Amiri. You can also print from the browser.
+- **PDF export**, either as a list of excerpts or as the annotated pages themselves, each note
+  in the margin beside its passage, with your drawings, typeset in Amiri. You can also print from the browser.
 - A bookmark ribbon: every book reopens at the page you left it on
 
 ## Running it
@@ -208,10 +212,15 @@ PostgreSQL, in third normal form. Each fact is stored once:
 | `books`           | Book metadata, from Shamela or pasted         | `id`; Shamela id unique   |
 | `book_pages`      | Page text and footnotes, fetched once         | `id`; (`book_id`, `page_index`) unique |
 | `toc_entries`     | Table of contents, a self-referencing tree    | `id`                      |
-| `shelf_entries`   | Which user studies which book, and where they are | (`user_id`, `book_id`) |
+| `folders`         | A user's folders, nested through `parent_id`  | `id`; (`user_id`, `parent_id`, lower(`name`)) unique |
+| `shelf_entries`   | Which book sits in which of a user's folders (or none) | `id`; (`user_id`, `book_id`, `folder_id`) unique |
+| `reading_positions` | The page a user left each book on           | (`user_id`, `book_id`)    |
 | `annotations`     | Highlights, underlines, notes and drawings     | `id`                      |
 | `tags`            | A user's tags                                 | `id`; (`user_id`, lower(`name`)) unique |
 | `annotation_tags` | Which tags are on which annotation            | (`annotation_id`, `tag_id`) |
+| `quran_ayat`      | The Quran, one row per ayah (read only)       | (`surah`, `ayah`)         |
+| `hadiths`         | The six books, one row per numbered narration (read only) | (`collection`, `label`) |
+| `source_datasets` | Which version of each source file is loaded   | `name`                    |
 
 Nothing derivable is stored: the quoted passage of a mark is computed from the page text and its
 offsets, counts come from aggregates, and the author name lives only in `authors`. Check
@@ -219,6 +228,12 @@ constraints keep rows coherent (a Shamela book has a Shamela id, a pasted one an
 mark has offsets, a drawing has a path). Search uses an immutable `normalize_arabic()` SQL function
 with trigram GIN expression indexes, so text is stored exactly as written. The notes index pages
 with keyset cursors.
+
+The Quran and hadith tables are filled from `backend/data/sources/` by the release step, after the
+migrations, and only when a file's version has changed (a first load takes about ten seconds). The
+files come from Tanzil (Quran, CC BY 3.0) and fawazahmed0/hadith-api (hadith, public domain); see
+[`backend/data/sources/NOTICE.md`](backend/data/sources/NOTICE.md). `node backend/scripts/fetch-sources.mjs`
+downloads them again from the pinned versions.
 
 ### Frontend
 
@@ -232,7 +247,7 @@ State lives in four places, each for one kind of data:
 | Transient UI              | Component state             | Open dialogs, note drafts, a stroke in progress |
 
 Query keys come from one factory. Marking the page is optimistic: a mark appears at once and rolls
-back if the server refuses it. Features are folders (`auth`, `library`, `reader`, `notes`, `tags`)
+back if the server refuses it. Features are folders (`auth`, `library`, `reader`, `notes`, `tags`, `sources`)
 with their own API calls, hooks and components; `shared/` holds the HTTP client and UI primitives.
 
 Reader shortcuts: `←`/`→` turn the page, `V` select, `H` highlighter, `U` underline, `N` note,

@@ -24,19 +24,17 @@
   line-height: 1.6;
 }
 
-.body {
-  width: 100%;
-  border: none;
-  background: transparent;
-  resize: vertical;
+.text {
   font-family: 'Amiri', var(--font-ui);
   font-size: 0.95rem;
   line-height: 1.6;
-  padding: 0;
+  white-space: pre-wrap;
+  cursor: text;
+  border-radius: 3px;
 }
 
-.body:focus {
-  outline: none;
+.text:focus-visible {
+  outline: 2px solid var(--gold);
 }
 
 .footer {
@@ -91,9 +89,5 @@
 @media print {
   .card {
     box-shadow: none;
-  }
-
-  .body {
-    resize: none;
   }
 }
