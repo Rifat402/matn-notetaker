@@ -1,0 +1,24 @@
+name: Deploy to homelab
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy-homelab
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, matn-deploy]
+    steps:
+      - name: Pull latest code
+        working-directory: /home/rifat/infra/stacks/apps/matn
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git fetch origin main
+          git reset --hard origin/main
+      - name: Build and restart
+        working-directory: /home/rifat/infra/stacks/apps/matn
+        run: |
+          docker compose up -d --build --wait
+          docker compose restart web
+          docker image prune -f
