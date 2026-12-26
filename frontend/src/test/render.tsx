@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../app/routes';
 import { useReaderStore } from '../features/reader/readerStore';
+import { DialogsProvider } from '../shared/ui/dialogs/DialogsProvider';
 
 /** Renders the whole app at a URL, with a fresh cache and the reader preferences reset. */
 export function renderApp(url: string) {
@@ -15,7 +16,9 @@ export function renderApp(url: string) {
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <DialogsProvider>
+        <RouterProvider router={router} />
+      </DialogsProvider>
     </QueryClientProvider>,
   );
   return { ...view, router, queryClient, user };

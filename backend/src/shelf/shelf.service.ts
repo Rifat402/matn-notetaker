@@ -22,6 +22,16 @@ export class ShelfService {
     await this.shelf.ensureOnShelf(userId, bookId);
   }
 
+  /**
+   * Puts the book in a particular place, as an import does into the folder the
+   * student is looking at. Already there is fine: that is where they want it.
+   */
+  async place(userId: string, bookId: string, folderId: string | null): Promise<void> {
+    await this.access.requireReadable(bookId, userId);
+    if (folderId) await this.folders.assertOwned(userId, folderId);
+    await this.shelf.placeEntry(userId, bookId, folderId);
+  }
+
   /** Gives the book another place: each folder (and the loose shelf) holds it at most once. */
   async addEntry(userId: string, bookId: string, folderId: string | null): Promise<{ id: string }> {
     await this.access.requireReadable(bookId, userId);

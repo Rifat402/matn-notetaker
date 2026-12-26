@@ -14,6 +14,9 @@ al-Maktaba al-Shamela (or paste one in), then mark it up the way you would a pri
   (`واقسامه` finds `وَأَقْسَامُهُ`, `الي` finds `إِلَى`), and filter by book, tag or kind of mark
 - **PDF export**, either as a list of excerpts or as the annotated pages themselves, each note
   in the margin beside its passage, with your drawings, typeset in Amiri. You can also print from the browser.
+- **Folders, like a file manager**: nest folders, drag books and folders onto a folder to move them,
+  hold Ctrl or Alt while dropping to keep a book in two places (each item's ⋯ menu, or a right-click,
+  does the same without dragging)
 - A bookmark ribbon: every book reopens at the page you left it on
 
 ## Running it

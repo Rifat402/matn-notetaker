@@ -71,12 +71,44 @@ export class FoldersRepository {
   }
 
   /** Whether the user had the folder. Its subfolders go too; every book in them stays on the shelf, loose. */
+  /**
+   * Deletes the folder and every folder inside it. Their books go back to the
+   * top of the shelf, once each: a book that also sits outside the deleted
+   * folders keeps only those places, so no place ends up holding it twice.
+   */
   async delete(userId: string, folderId: string): Promise<boolean> {
-    const deleted = await this.db
-      .delete(folders)
-      .where(and(eq(folders.id, folderId), eq(folders.userId, userId)))
-      .returning({ id: folders.id });
-    return deleted.length > 0;
+    return this.db.transaction(async (tx) => {
+      // The same lock as moving folders, so the tree cannot change underneath.
+      await tx.select({ id: folders.id }).from(folders).where(eq(folders.userId, userId)).for('update');
+      await tx.execute(sql`
+        WITH RECURSIVE doomed AS (
+          SELECT ${folders.id} AS id FROM ${folders} WHERE ${folders.id} = ${folderId} AND ${folders.userId} = ${userId}
+          UNION ALL
+          SELECT child.id FROM ${folders} child JOIN doomed ON child.parent_id = doomed.id
+        )
+        DELETE FROM ${shelfEntries} entry
+        WHERE entry.user_id = ${userId}
+          AND entry.folder_id IN (SELECT id FROM doomed)
+          AND EXISTS (
+            SELECT 1 FROM ${shelfEntries} other
+            WHERE other.user_id = entry.user_id
+              AND other.book_id = entry.book_id
+              AND other.id <> entry.id
+              AND (
+                -- Kept somewhere that survives...
+                other.folder_id IS NULL
+                OR other.folder_id NOT IN (SELECT id FROM doomed)
+                -- ...or by another doomed copy, which wins by id.
+                OR other.id < entry.id
+              )
+          )
+      `);
+      const deleted = await tx
+        .delete(folders)
+        .where(and(eq(folders.id, folderId), eq(folders.userId, userId)))
+        .returning({ id: folders.id });
+      return deleted.length > 0;
+    });
   }
 
   async isOwned(userId: string, folderId: string): Promise<boolean> {

@@ -11,7 +11,7 @@ import { useOpenBook } from './useOpenBook';
 const SEARCH_DELAY_MS = 250;
 
 /** Search the books downloaded in the local Shamela program and add one to the shelf. */
-export function LibraryImportForm({ onDone }: { onDone: () => void }) {
+export function LibraryImportForm({ folderId, onDone }: { folderId: string | null; onDone: () => void }) {
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS);
   const results = useShamelaLibrary(debouncedQuery, true);
@@ -19,7 +19,7 @@ export function LibraryImportForm({ onDone }: { onDone: () => void }) {
   const openBook = useOpenBook(onDone);
 
   const add = (book: ShamelaLibraryBookDto) =>
-    importBook.mutate(String(book.shamelaBookId), { onSuccess: openBook });
+    importBook.mutate({ reference: String(book.shamelaBookId), folderId }, { onSuccess: openBook });
 
   return (
     <div>
@@ -42,7 +42,7 @@ export function LibraryImportForm({ onDone }: { onDone: () => void }) {
         status={results.status}
         error={results.error}
         books={results.data?.items ?? []}
-        importingId={importBook.isPending ? importBook.variables : undefined}
+        importingId={importBook.isPending ? importBook.variables.reference : undefined}
         onAdd={add}
       />
     </div>

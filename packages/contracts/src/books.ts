@@ -6,7 +6,15 @@ export type BookSource = (typeof BOOK_SOURCES)[number];
 
 export const MANUAL_TEXT_MAX_LENGTH = 2_000_000;
 
+/**
+ * Where an imported book goes on the importer's shelf: a folder, or null for
+ * the top of the shelf. Left out, the book is only made sure to be on the
+ * shelf somewhere.
+ */
+const importDestination = { folderId: z.uuid().nullable().optional() };
+
 export const importShamelaBookSchema = z.object({
+  ...importDestination,
   reference: z
     .string()
     .trim()
@@ -19,6 +27,7 @@ export const importShamelaBookSchema = z.object({
 export type ImportShamelaBookInput = z.infer<typeof importShamelaBookSchema>;
 
 export const importManualBookSchema = z.object({
+  ...importDestination,
   title: z.string().trim().min(1).max(300),
   authorName: z.string().trim().min(1).max(200).optional(),
   text: z.string().min(1).max(MANUAL_TEXT_MAX_LENGTH),

@@ -1,69 +1,59 @@
 import type { FolderDto, ShelfEntryDto } from '@matn/contracts';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { Button } from '../../shared/ui/Button';
+import { Menu } from '../../shared/ui/Menu';
+import { useMenuState } from '../../shared/ui/useMenuState';
 import { EmptyState, ErrorMessage, Spinner } from '../../shared/ui/StatusMessage';
 import { BookCard } from './BookCard';
-import { FolderList, type FolderCounts, type FolderView } from './FolderList';
-import {
-  useAddShelfEntry,
-  useCreateFolder,
-  useDeleteFolder,
-  useFolders,
-  useMoveShelfEntry,
-  useRemoveShelfEntry,
-  useShelf,
-  useUpdateFolder,
-} from './hooks';
+import drop from './dropTarget.module.css';
+import { FolderList, type FolderCounts } from './FolderList';
+import { FolderTile } from './FolderTile';
+import { useFolders, useShelf } from './hooks';
 import { ImportDialog } from './ImportDialog';
-import { buildFolderTree, descendantIds, flattenTree, folderPath, pathLabel } from './lib/folderTree';
+import { descendantIds, folderPath, pathLabel } from './lib/folderTree';
 import styles from './LibraryPage.module.css';
-import { MoveFolderDialog } from './MoveFolderDialog';
+import { useShelfDropTarget } from './shelfDnd';
+import { ShelfDragAndDrop } from './ShelfDragAndDrop';
+import { SHELF_ROOT_NAME, useShelfCommands, type ShelfCommands } from './useShelfCommands';
+import { useShelfView, type ShelfView } from './useShelfView';
 
-const LOOSE = 'none';
-
+/**
+ * The shelf as a file manager: folders hold books and other folders, and
+ * books and folders are dragged where they belong (Ctrl or Alt copies a book).
+ * Everything dragging does is also in each item's ⋯ menu.
+ */
 export function LibraryPage() {
   const shelf = useShelf();
   const folders = useFolders();
-  const remove = useRemoveShelfEntry();
-  const move = useMoveShelfEntry();
-  const addCopy = useAddShelfEntry();
-  const deleteFolder = useDeleteFolder();
   const [importing, setImporting] = useState(false);
-  const [view, setView] = useFolderView();
+  const [requestedView, setView] = useShelfView();
 
   const folderList = useMemo(() => folders.data ?? [], [folders.data]);
   const entries = useMemo(() => shelf.data ?? [], [shelf.data]);
   const counts = useMemo(() => countByFolder(entries, folderList), [entries, folderList]);
-  const placesByBook = useMemo(() => placesOf(entries), [entries]);
-  const folderOptions = useMemo(
-    () => flattenTree(buildFolderTree(folderList)).map(({ folder }) => ({ id: folder.id, label: pathLabel(folderList, folder.id) })),
-    [folderList],
-  );
-  // A folder deleted elsewhere (or a stale link) falls back to every book.
-  const current = view.kind === 'folder' ? folderList.find((folder) => folder.id === view.id) : undefined;
-  const shown: FolderView = view.kind === 'folder' && folders.data && !current ? { kind: 'all' } : view;
-  const visible = entries.filter((entry) => inView(entry, shown));
-  const subfolders = current ? folderList.filter((folder) => folder.parentId === current.id) : [];
-  const heading = shown.kind === 'loose' ? 'Not in a folder' : (current?.name ?? 'My shelf');
+  // A folder deleted elsewhere (or a stale link) falls back to the top of the shelf.
+  const current = requestedView.kind === 'folder' ? folderList.find((folder) => folder.id === requestedView.id) : undefined;
+  const view: ShelfView = requestedView.kind === 'folder' && folders.data && !current ? { kind: 'root' } : requestedView;
+  const commands = useShelfCommands({ entries, folders: folderList, view, setView });
+
+  const here = view.kind === 'folder' ? view.id : null;
+  const tiles = view.kind === 'all' ? [] : folderList.filter((folder) => folder.parentId === here);
+  const books = view.kind === 'all' ? entries : entries.filter((entry) => entry.folderId === here);
+  const isEmpty = shelf.data?.length === 0 && folderList.length === 0;
 
   return (
     <main className={styles.page}>
       {current && <Breadcrumbs folders={folderList} current={current} onSelect={setView} />}
       <header className={styles.header}>
-        <h1 dir="auto">{heading}</h1>
+        <div className={styles.title}>
+          <h1 dir="auto">{view.kind === 'all' ? 'All books' : (current?.name ?? SHELF_ROOT_NAME)}</h1>
+          {current && <CurrentFolderMenu folder={current} commands={commands} />}
+        </div>
         <div className={styles.headerActions}>
-          {current && (
-            <FolderActions
-              folder={current}
-              folders={folderList}
-              onSelect={setView}
-              onDelete={(folder) => {
-                // Leave the folder first: once it is gone, nothing on screen is left to do it.
-                setView(folder.parentId ? { kind: 'folder', id: folder.parentId } : { kind: 'all' });
-                deleteFolder.mutate(folder.id);
-              }}
-            />
+          {!isEmpty && (
+            <Button variant="ghost" busy={commands.creatingFolder} onClick={() => commands.newFolder(current ?? null)}>
+              + New folder
+            </Button>
           )}
           <Button variant="primary" onClick={() => setImporting(true)}>
             + Add a matn
@@ -72,10 +62,15 @@ export function LibraryPage() {
       </header>
       {shelf.isPending && <Spinner />}
       {shelf.isError && <ErrorMessage error={shelf.error} />}
-      {move.isError && <ErrorMessage error={move.error} />}
-      {addCopy.isError && <ErrorMessage error={addCopy.error} />}
-      {deleteFolder.isError && <ErrorMessage error={deleteFolder.error} />}
-      {shelf.data?.length === 0 && folderList.length === 0 && (
+      {commands.problem && (
+        <div className={styles.problem}>
+          <ErrorMessage error={commands.problem} />
+          <Button variant="ghost" aria-label="Dismiss" onClick={commands.dismissProblem}>
+            ×
+          </Button>
+        </div>
+      )}
+      {isEmpty && (
         <EmptyState title="Your shelf is empty">
           <p>Import a matn from al-Maktaba al-Shamela, or paste one in, and start annotating it like a book.</p>
           <Button variant="primary" onClick={() => setImporting(true)}>
@@ -83,169 +78,114 @@ export function LibraryPage() {
           </Button>
         </EmptyState>
       )}
-      {shelf.data && (shelf.data.length > 0 || folderList.length > 0) && (
-        <div className={styles.layout}>
-          <aside className={styles.sidebar} aria-label="Folders">
-            <h2>Folders</h2>
-            <FolderList folders={folderList} view={shown} counts={counts} onSelect={setView} />
-          </aside>
-          <div>
-            {subfolders.length > 0 && (
-              <ul className={styles.subfolders} aria-label="Subfolders">
-                {subfolders.map((folder) => (
-                  <li key={folder.id}>
-                    <button type="button" className={styles.subfolder} onClick={() => setView({ kind: 'folder', id: folder.id })}>
-                      <span aria-hidden="true">📁</span>
-                      <span dir="auto">{folder.name}</span>
-                      <span className={styles.subfolderCount}>{bookCountLabel(counts.total.get(folder.id) ?? 0)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {visible.length > 0 ? (
-              <section className={styles.grid} aria-label="Books on your shelf">
-                {visible.map((entry) => (
-                  <BookCard
-                    key={entry.id}
-                    entry={entry}
-                    folderOptions={folderOptions}
-                    occupied={placesByBook.get(entry.book.id) ?? new Set()}
-                    onRemove={(entryId) => remove.mutate(entryId)}
-                    onMove={(entryId, folderId) => move.mutate({ entryId, folderId })}
-                    onAddCopy={(bookId, folderId) => addCopy.mutate({ bookId, folderId })}
-                  />
-                ))}
-              </section>
-            ) : (
-              subfolders.length === 0 && (
+      {shelf.data && !isEmpty && (
+        <ShelfDragAndDrop entries={entries} folders={folderList} onDrop={commands.drop}>
+          <div className={styles.layout}>
+            <aside className={styles.sidebar} aria-label="Folders">
+              <h2>Folders</h2>
+              <FolderList folders={folderList} view={view} counts={counts} onSelect={setView} />
+            </aside>
+            <div>
+              {tiles.length > 0 && (
+                <ul className={styles.tiles} aria-label="Folders here">
+                  {tiles.map((folder) => (
+                    <FolderTile
+                      key={folder.id}
+                      folder={folder}
+                      bookCount={counts.total.get(folder.id) ?? 0}
+                      onOpen={() => setView({ kind: 'folder', id: folder.id })}
+                      commands={commands}
+                    />
+                  ))}
+                </ul>
+              )}
+              {books.length > 0 && (
+                <section className={styles.grid} aria-label="Books here">
+                  {books.map((entry) => (
+                    <BookCard
+                      key={entry.id}
+                      entry={entry}
+                      location={view.kind === 'all' ? locationOf(entry, folderList) : undefined}
+                      commands={commands}
+                    />
+                  ))}
+                </section>
+              )}
+              {tiles.length === 0 && books.length === 0 && (
                 <p className={styles.emptyFolder}>
-                  {shown.kind === 'folder' ? 'This folder is empty. Choose it from the folder menu under a book to file the book here.' : 'No books here.'}
+                  {view.kind === 'folder'
+                    ? 'This folder is empty. Drag books or folders onto it, or use a book’s ⋯ menu to move or copy it here.'
+                    : 'No books here yet.'}
                 </p>
-              )
-            )}
+              )}
+              {folderList.length > 0 && view.kind !== 'all' && (
+                <p className={styles.hint}>Drag books and folders onto a folder to move them. Hold Ctrl or Alt while dropping to copy a book.</p>
+              )}
+            </div>
           </div>
-        </div>
+        </ShelfDragAndDrop>
       )}
-      <ImportDialog open={importing} onClose={() => setImporting(false)} />
+      <ImportDialog
+        open={importing}
+        onClose={() => setImporting(false)}
+        destination={current ? { folderId: current.id, name: current.name } : { folderId: null, name: SHELF_ROOT_NAME }}
+      />
     </main>
   );
 }
 
-function Breadcrumbs({ folders, current, onSelect }: { folders: FolderDto[]; current: FolderDto; onSelect: (view: FolderView) => void }) {
+function CurrentFolderMenu({ folder, commands }: { folder: FolderDto; commands: ShelfCommands }) {
+  const menu = useMenuState();
+  return (
+    <Menu
+      label={`Actions for folder ${folder.name}`}
+      state={menu}
+      items={[
+        { label: 'Rename…', onSelect: () => commands.renameFolder(folder) },
+        { label: 'Move to…', onSelect: () => commands.moveTo({ kind: 'folder', folder }) },
+        { label: 'Delete…', onSelect: () => commands.removeFolder(folder), danger: true },
+      ]}
+    />
+  );
+}
+
+/** The path to the open folder; each step is also a place to drop things. */
+function Breadcrumbs({ folders, current, onSelect }: { folders: FolderDto[]; current: FolderDto; onSelect: (view: ShelfView) => void }) {
   const ancestors = folderPath(folders, current.id).slice(0, -1);
   return (
     <nav aria-label="Folder path" className={styles.breadcrumbs}>
-      <button type="button" onClick={() => onSelect({ kind: 'all' })}>
-        My shelf
-      </button>
+      <Crumb folderId={null} name={SHELF_ROOT_NAME} onSelect={() => onSelect({ kind: 'root' })} />
       {ancestors.map((folder) => (
         <span key={folder.id}>
           <span aria-hidden="true"> › </span>
-          <button type="button" dir="auto" onClick={() => onSelect({ kind: 'folder', id: folder.id })}>
-            {folder.name}
-          </button>
+          <Crumb folderId={folder.id} name={folder.name} onSelect={() => onSelect({ kind: 'folder', id: folder.id })} />
         </span>
       ))}
     </nav>
   );
 }
 
-/** What can be done with the open folder: add a folder inside it, rename, move or delete it. */
-interface FolderActionsProps {
-  folder: FolderDto;
-  folders: FolderDto[];
-  onSelect: (view: FolderView) => void;
-  onDelete: (folder: FolderDto) => void;
-}
-
-function FolderActions({ folder, folders, onSelect, onDelete }: FolderActionsProps) {
-  const create = useCreateFolder();
-  const update = useUpdateFolder();
-  const [moving, setMoving] = useState(false);
-
-  const promptSubfolder = () => {
-    const name = window.prompt(`New folder inside "${folder.name}"`)?.trim();
-    if (name) create.mutate({ name, parentId: folder.id }, { onSuccess: (created) => onSelect({ kind: 'folder', id: created.id }) });
-  };
-
-  const promptRename = () => {
-    const name = window.prompt('Rename folder', folder.name)?.trim();
-    if (name && name !== folder.name) update.mutate({ id: folder.id, name });
-  };
-
-  const confirmDelete = () => {
-    const nested = descendantIds(folders, folder.id).size;
-    const inside = nested === 0 ? '' : nested === 1 ? ' and the folder inside it' : ` and the ${nested} folders inside it`;
-    if (!window.confirm(`Delete the folder "${folder.name}"${inside}? The books stay on your shelf.`)) return;
-    onDelete(folder);
-  };
-
-  const error = create.error ?? update.error;
-
+function Crumb({ folderId, name, onSelect }: { folderId: string | null; name: string; onSelect: () => void }) {
+  const target = useShelfDropTarget({ folderId, name }, 'breadcrumb');
   return (
-    <>
-      {error && <ErrorMessage error={error} />}
-      <Button variant="ghost" busy={create.isPending} onClick={promptSubfolder}>
-        + Subfolder
-      </Button>
-      <Button variant="ghost" aria-label={`Rename folder ${folder.name}`} onClick={promptRename}>
-        Rename
-      </Button>
-      <Button variant="ghost" aria-label={`Move folder ${folder.name}`} onClick={() => setMoving(true)}>
-        Move
-      </Button>
-      <Button variant="ghost" aria-label={`Delete folder ${folder.name}`} onClick={confirmDelete}>
-        Delete
-      </Button>
-      <MoveFolderDialog folder={moving ? folder : undefined} folders={folders} onClose={() => setMoving(false)} />
-    </>
+    <button ref={target.setNodeRef} type="button" dir="auto" className={target.dropState === 'idle' ? '' : drop[target.dropState]} onClick={onSelect}>
+      {name}
+    </button>
   );
 }
 
-/** The folder being shown lives in the URL (?folder=<id> or ?folder=none), so it survives reloads and Back. */
-function useFolderView(): [FolderView, (view: FolderView) => void] {
-  const [params, setParams] = useSearchParams();
-  const folder = params.get('folder');
-  const view: FolderView = !folder ? { kind: 'all' } : folder === LOOSE ? { kind: 'loose' } : { kind: 'folder', id: folder };
-  const setView = (next: FolderView) => setParams(next.kind === 'all' ? {} : { folder: next.kind === 'loose' ? LOOSE : next.id });
-  return [view, setView];
-}
-
-/** A folder shows the books filed directly in it; its subfolders appear as folders above them. */
-function inView(entry: ShelfEntryDto, view: FolderView): boolean {
-  if (view.kind === 'all') return true;
-  if (view.kind === 'loose') return entry.folderId === null;
-  return entry.folderId === view.id;
+function locationOf(entry: ShelfEntryDto, folders: FolderDto[]): string {
+  return entry.folderId ? pathLabel(folders, entry.folderId) : SHELF_ROOT_NAME;
 }
 
 function countByFolder(entries: ShelfEntryDto[], folders: FolderDto[]): FolderCounts {
   const direct = new Map<string, number>();
-  let loose = 0;
-  for (const { folderId } of entries) {
-    if (folderId) direct.set(folderId, (direct.get(folderId) ?? 0) + 1);
-    else loose += 1;
-  }
+  for (const { folderId } of entries) if (folderId) direct.set(folderId, (direct.get(folderId) ?? 0) + 1);
   const total = new Map<string, number>();
   for (const folder of folders) {
     let sum = direct.get(folder.id) ?? 0;
     for (const id of descendantIds(folders, folder.id)) sum += direct.get(id) ?? 0;
     total.set(folder.id, sum);
   }
-  return { all: entries.length, loose, total };
-}
-
-/** For each book, the folders it already sits in ('' for no folder). */
-function placesOf(entries: ShelfEntryDto[]): Map<string, Set<string>> {
-  const places = new Map<string, Set<string>>();
-  for (const entry of entries) {
-    const set = places.get(entry.book.id) ?? new Set<string>();
-    set.add(entry.folderId ?? '');
-    places.set(entry.book.id, set);
-  }
-  return places;
-}
-
-function bookCountLabel(count: number): string {
-  return count === 1 ? '1 book' : `${count} books`;
+  return { all: entries.length, total };
 }

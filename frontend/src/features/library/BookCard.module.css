@@ -1,5 +1,6 @@
 .card {
   display: flex;
+  touch-action: manipulation;
   flex-direction: column;
   gap: 0.5rem;
 }
@@ -66,17 +67,10 @@
   font-size: 0.9rem;
 }
 
-.remove {
-  padding: 0.2rem 0.4rem;
+.location {
+  overflow: hidden;
   color: var(--ink-soft);
-}
-
-.folder {
-  width: 100%;
-  padding: 0.25rem 0.4rem;
-  font-size: 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

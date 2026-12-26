@@ -19,7 +19,7 @@ export class ImportsController {
     @CurrentUser() user: UserDto,
     @Body({ schema: importShamelaBookSchema }) body: ImportShamelaBookInput,
   ): Promise<BookDto> {
-    return this.imports.importFromShamela(user.id, body.reference);
+    return this.imports.importFromShamela(user.id, body.reference, body.folderId);
   }
 
   @Post('manual')

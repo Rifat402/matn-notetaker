@@ -3,13 +3,18 @@ import { apiRequest } from '../../shared/api/http';
 
 export const fetchShelf = () => apiRequest<ShelfEntryDto[]>('/shelf');
 
-export const importFromShamela = (reference: string) =>
-  apiRequest<BookDto>('/imports/shamela', { method: 'POST', body: { reference } });
+/** Where on the shelf an imported book goes: a folder, or null for the top. */
+export interface ImportDestination {
+  folderId: string | null;
+}
+
+export const importFromShamela = ({ reference, folderId }: { reference: string } & ImportDestination) =>
+  apiRequest<BookDto>('/imports/shamela', { method: 'POST', body: { reference, folderId } });
 
 export const searchShamelaLibrary = (q: string, signal?: AbortSignal) =>
   apiRequest<ShamelaLibrarySearchDto>('/shamela/library', { query: { q }, signal });
 
-export const importManual = (input: ImportManualBookInput) =>
+export const importManual = (input: ImportManualBookInput & ImportDestination) =>
   apiRequest<BookDto>('/imports/manual', { method: 'POST', body: input });
 
 /** Takes one copy of a book off the shelf; copies in other folders stay. */
