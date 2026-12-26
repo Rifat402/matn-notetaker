@@ -101,10 +101,57 @@ describe('The reader', () => {
       }),
     );
     const { user } = renderApp(pagePath(1));
-    const textarea = await screen.findByLabelText('Note');
+    await user.click(await screen.findByRole('button', { name: 'تعريف' }));
+    const textarea = screen.getByLabelText('Note');
+    await waitFor(() => expect(textarea).toHaveFocus());
     await user.type(textarea, ' الكلام');
     await user.tab();
     await waitFor(() => expect(bodies).toEqual([{ body: 'تعريف الكلام' }]));
+  });
+
+  it('keeps a new note open while it is written, and saves it', async () => {
+    serveBook([annotation({ id: 'note-1', kind: 'note', body: null, startOffset: 0, endOffset: 6 })]);
+    const { bodies, capture } = recordBodies();
+    server.use(
+      http.patch('/api/annotations/note-1', async ({ request }) => {
+        await capture(request);
+        return HttpResponse.json(annotation({ id: 'note-1', kind: 'note', body: 'تعريف', startOffset: 0, endOffset: 6 }));
+      }),
+    );
+    const { user } = renderApp(pagePath(1));
+    const textarea = await screen.findByLabelText<HTMLTextAreaElement>('Note');
+    await user.type(textarea, 'تعريف');
+    expect(screen.getByLabelText('Note')).toBe(textarea);
+    expect(textarea).toHaveFocus();
+    await user.tab();
+    await waitFor(() => expect(bodies).toEqual([{ body: 'تعريف' }]));
+  });
+
+  it('formats a note in bold, italic and underline, and shows the formatting once saved', async () => {
+    serveBook([annotation({ id: 'note-1', kind: 'note', body: 'تعريف الكلام', startOffset: 0, endOffset: 6 })]);
+    const { bodies, capture } = recordBodies();
+    server.use(
+      http.patch('/api/annotations/note-1', async ({ request }) => {
+        await capture(request);
+        return HttpResponse.json(annotation({ id: 'note-1', kind: 'note', body: '**تعريف** __الكلام__', startOffset: 0, endOffset: 6 }));
+      }),
+    );
+    const { user } = renderApp(pagePath(1));
+    await user.click(await screen.findByRole('button', { name: 'تعريف الكلام' }));
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>('Note');
+    await waitFor(() => expect(textarea).toHaveFocus());
+    textarea.setSelectionRange(0, 5);
+    await user.click(screen.getByRole('button', { name: 'Bold' }));
+    expect(textarea).toHaveValue('**تعريف** الكلام');
+    expect(textarea).toHaveFocus();
+    textarea.setSelectionRange(10, 16);
+    await user.keyboard('{Control>}u{/Control}');
+    expect(textarea).toHaveValue('**تعريف** __الكلام__');
+    await user.tab();
+    await waitFor(() => expect(bodies).toEqual([{ body: '**تعريف** __الكلام__' }]));
+    const note = await screen.findByTitle('Edit note');
+    expect(within(note).getByText('تعريف').tagName).toBe('STRONG');
+    expect(within(note).getByText('الكلام').tagName).toBe('U');
   });
 
   it('rolls an optimistic mark back when the server refuses it', async () => {
@@ -137,6 +184,39 @@ describe('The reader', () => {
     await user.keyboard('e');
     await user.click(matn.querySelector('[data-ids="ann-1"]')!);
     await waitFor(() => expect(deleted).toBe('ann-1'));
+  });
+
+  it('exports the page being read as a PDF', async () => {
+    serveBook();
+    let exportUrl: URL | undefined;
+    server.use(
+      http.get('/api/exports/notes.pdf', ({ request }) => {
+        exportUrl = new URL(request.url);
+        return new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } });
+      }),
+    );
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    const { user } = renderApp(pagePath(2));
+    await user.click(await screen.findByRole('button', { name: 'Export this page as PDF' }));
+
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(Object.fromEntries(exportUrl!.searchParams)).toEqual({ bookId: book.id, pageIndex: '2', layout: 'pages' });
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('says why a page export failed', async () => {
+    serveBook();
+    server.use(
+      http.get('/api/exports/notes.pdf', () =>
+        HttpResponse.json({ statusCode: 429, message: 'Too many exports, try again in a minute' }, { status: 429 }),
+      ),
+    );
+    const { user } = renderApp(pagePath(1));
+    await user.click(await screen.findByRole('button', { name: 'Export this page as PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many exports');
   });
 
   it('turns pages with the arrow keys, right to left', async () => {

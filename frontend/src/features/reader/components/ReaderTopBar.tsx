@@ -1,7 +1,9 @@
 import type { BookDto } from '@matn/contracts';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { errorMessage } from '../../../shared/lib/errorMessage';
 import { Button } from '../../../shared/ui/Button';
+import { useExportPage } from '../hooks/useExportPage';
 import { useReaderStore } from '../readerStore';
 import styles from './ReaderTopBar.module.css';
 
@@ -14,6 +16,7 @@ interface ReaderTopBarProps {
 export function ReaderTopBar({ book, pageIndex, onGoTo }: ReaderTopBarProps) {
   const toggleToc = useReaderStore((state) => state.toggleToc);
   const tocOpen = useReaderStore((state) => state.tocOpen);
+  const exportPage = useExportPage();
   return (
     <header className={`${styles.bar} no-print`}>
       <div className={styles.start}>
@@ -29,15 +32,29 @@ export function ReaderTopBar({ book, pageIndex, onGoTo }: ReaderTopBarProps) {
       </h1>
       <nav className={styles.pager} aria-label="Pages">
         <Button variant="ghost" aria-label="Previous page" disabled={pageIndex <= 1} onClick={() => onGoTo(pageIndex - 1)}>
-          →
+          ←
         </Button>
         <PageInput key={pageIndex} pageIndex={pageIndex} pageCount={book.pageCount} onGoTo={onGoTo} />
         <Button variant="ghost" aria-label="Next page" disabled={pageIndex >= book.pageCount} onClick={() => onGoTo(pageIndex + 1)}>
-          ←
+          →
         </Button>
         <Link to={`/notes?bookId=${book.id}`} className={styles.notes}>
           Notes
         </Link>
+        <Button
+          variant="ghost"
+          aria-label="Export this page as PDF"
+          title="Export this page as PDF, with its marks and margin notes"
+          busy={exportPage.isPending}
+          onClick={() => exportPage.mutate({ bookId: book.id, pageIndex })}
+        >
+          ⤓ PDF
+        </Button>
+        {exportPage.isError && (
+          <span role="alert" className={styles.exportError}>
+            {errorMessage(exportPage.error)}
+          </span>
+        )}
       </nav>
     </header>
   );

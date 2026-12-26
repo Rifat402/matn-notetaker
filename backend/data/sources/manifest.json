@@ -1,0 +1,39 @@
+{
+  "datasets": {
+    "quran": {
+      "file": "quran-simple.txt.gz",
+      "version": "tanzil-simple-1.1.f1",
+      "count": 6236
+    },
+    "bukhari": {
+      "file": "hadith-bukhari.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 7580
+    },
+    "muslim": {
+      "file": "hadith-muslim.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 7212
+    },
+    "abudawud": {
+      "file": "hadith-abudawud.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 5272
+    },
+    "tirmidhi": {
+      "file": "hadith-tirmidhi.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 3924
+    },
+    "nasai": {
+      "file": "hadith-nasai.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 5679
+    },
+    "ibnmajah": {
+      "file": "hadith-ibnmajah.jsonl.gz",
+      "version": "hadith-api-df57907be352.f1",
+      "count": 4338
+    }
+  }
+}

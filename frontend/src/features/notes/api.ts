@@ -11,6 +11,8 @@ export const fetchNotes = (filters: NotesFilters, cursor: string | null) =>
 
 export interface ExportOptions {
   bookId?: string;
+  /** Only this page of the book, printed even when it carries no marks. */
+  pageIndex?: number;
   tagId?: string;
   layout: ExportLayout;
 }

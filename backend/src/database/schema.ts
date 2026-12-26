@@ -1,4 +1,4 @@
-import { ANNOTATION_COLORS, ANNOTATION_KINDS, BOOK_SOURCES } from '@matn/contracts';
+import { ANNOTATION_COLORS, ANNOTATION_KINDS, BOOK_SOURCES, HADITH_COLLECTIONS } from '@matn/contracts';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -20,6 +20,7 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 export const bookSource = pgEnum('book_source', BOOK_SOURCES);
 export const annotationKind = pgEnum('annotation_kind', ANNOTATION_KINDS);
 export const annotationColor = pgEnum('annotation_color', ANNOTATION_COLORS);
+export const hadithCollection = pgEnum('hadith_collection', HADITH_COLLECTIONS);
 
 export const users = pgTable('users', {
   id: uuid().primaryKey().defaultRandom(),
@@ -106,8 +107,61 @@ export const tocEntries = pgTable(
   ],
 );
 
+export const folders = pgTable(
+  'folders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The folder this one sits inside, or null at the top level. Deleting a folder deletes its subfolders. */
+    parentId: uuid('parent_id').references((): AnyPgColumn => folders.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Names are unique among siblings; top-level folders count as siblings of each other.
+    uniqueIndex('folders_user_parent_name_key').on(
+      t.userId,
+      sql`coalesce(${t.parentId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      sql`lower(${t.name})`,
+    ),
+    index('folders_parent_id_idx').on(t.parentId),
+  ],
+);
+
+/**
+ * A book's place on a student's shelf. The same book may sit in several
+ * folders, but only once in each (and only once outside every folder).
+ */
 export const shelfEntries = pgTable(
   'shelf_entries',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    bookId: uuid('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    /** Deleting a folder leaves its books on the shelf, loose. */
+    folderId: uuid('folder_id').references(() => folders.id, { onDelete: 'set null' }),
+    addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('shelf_entries_user_book_folder_key').on(
+      t.userId,
+      t.bookId,
+      sql`coalesce(${t.folderId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+    ),
+    index('shelf_entries_book_id_idx').on(t.bookId),
+    index('shelf_entries_folder_id_idx').on(t.folderId),
+  ],
+);
+
+/** The page a student last read in a book: one ribbon per book, shared by all its places on the shelf. */
+export const readingPositions = pgTable(
+  'reading_positions',
   {
     userId: uuid('user_id')
       .notNull()
@@ -116,12 +170,8 @@ export const shelfEntries = pgTable(
       .notNull()
       .references(() => books.id, { onDelete: 'cascade' }),
     lastPageIndex: integer('last_page_index').notNull().default(1),
-    addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.bookId] }),
-    index('shelf_entries_book_id_idx').on(t.bookId),
-  ],
+  (t) => [primaryKey({ columns: [t.userId, t.bookId] }), check('reading_positions_page_positive', sql`${t.lastPageIndex} > 0`)],
 );
 
 export const annotations = pgTable(
@@ -184,9 +234,48 @@ export const annotationTags = pgTable(
   ],
 );
 
+/**
+ * Reference texts students cite in their notes, loaded from backend/data/sources
+ * when the server starts (see sources-loader.ts). Their text is searched through
+ * normalize_arabic() trigram indexes, written by hand in the migration.
+ */
+export const quranAyat = pgTable(
+  'quran_ayat',
+  {
+    surah: integer().notNull(),
+    ayah: integer().notNull(),
+    text: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.surah, t.ayah] })],
+);
+
+export const hadiths = pgTable(
+  'hadiths',
+  {
+    collection: hadithCollection().notNull(),
+    number: integer().notNull(),
+    variant: integer().notNull(),
+    /** The number as the edition writes it, e.g. "402.2". */
+    label: text().notNull(),
+    text: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.collection, t.label] }),
+    index('hadiths_collection_number_idx').on(t.collection, t.number, t.variant),
+  ],
+);
+
+/** Which version of each source file is in the tables, so a server reloads only what changed. */
+export const sourceDatasets = pgTable('source_datasets', {
+  name: text().primaryKey(),
+  version: text().notNull(),
+  loadedAt: timestamp('loaded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type UserRow = typeof users.$inferSelect;
 export type BookRow = typeof books.$inferSelect;
 export type BookPageRow = typeof bookPages.$inferSelect;
 export type TocEntryRow = typeof tocEntries.$inferSelect;
 export type AnnotationRow = typeof annotations.$inferSelect;
 export type TagRow = typeof tags.$inferSelect;
+export type FolderRow = typeof folders.$inferSelect;

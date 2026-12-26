@@ -40,6 +40,8 @@ COPY --from=build --chown=node:node /app/packages/contracts/dist ./packages/cont
 COPY --from=build --chown=node:node /app/backend/package.json ./backend/package.json
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
 COPY --from=build --chown=node:node /app/backend/drizzle ./backend/drizzle
+# The Quran and hadith texts, loaded into the database by the release step.
+COPY --from=build --chown=node:node /app/backend/data ./backend/data
 USER node
 WORKDIR /app/backend
 EXPOSE 3000

@@ -1,0 +1,74 @@
+.list,
+.children {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.list {
+  margin-bottom: 0.5rem;
+}
+
+.children {
+  padding-inline-start: 1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.row.active {
+  background: var(--paper-edge);
+}
+
+.toggle {
+  flex: none;
+  width: 1.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-align: center;
+}
+
+.name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem;
+  text-align: start;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.name span[dir] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+}
+
+.active .name {
+  font-weight: 600;
+}
+
+.count {
+  margin-inline-start: auto;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.add {
+  width: 100%;
+  justify-content: flex-start;
+}
