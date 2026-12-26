@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { annotation, book, page, shelfEntry } from '../../test/fixtures';
 import { recordBodies, useSessionAs, useShamelaLibrary } from '../../test/handlers';
@@ -44,7 +44,8 @@ describe('The shelf', () => {
     await user.type(screen.getByLabelText('Shamela book link or number'), 'https://shamela.ws/book/11430');
     await user.click(screen.getByRole('button', { name: 'Import' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/books/${book.id}/pages/1`));
-    expect(bodies).toEqual([{ reference: 'https://shamela.ws/book/11430' }]);
+    // From the main page, the book goes on the top of the shelf, even if it is already in a folder.
+    expect(bodies).toEqual([{ reference: 'https://shamela.ws/book/11430', folderId: null }]);
   });
 
   it('explains when Shamela refuses the import', async () => {
@@ -70,7 +71,7 @@ describe('The shelf', () => {
     expect(screen.getByText(/2 pages so far/)).toBeInTheDocument();
   });
 
-  it('removes a book at once and keeps it gone', async () => {
+  it('removes a book after asking, and keeps it gone', async () => {
     let removed = false;
     server.use(
       http.get('/api/shelf', () => HttpResponse.json(removed ? [] : [shelfEntry])),
@@ -80,7 +81,11 @@ describe('The shelf', () => {
       }),
     );
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('button', { name: `Remove ${book.title} from shelf` }));
+    await user.click(await screen.findByRole('button', { name: `Actions for ${book.title}` }));
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove book' });
+    expect(dialog).toHaveTextContent('Your notes on it are kept');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByRole('article', { name: book.title })).not.toBeInTheDocument());
   });
 
@@ -92,32 +97,61 @@ describe('The shelf', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('shows only the books in the chosen folder, and remembers the choice in the address', async () => {
+    it('browses like a file manager: folders and loose books at the top, a folder’s contents inside it', async () => {
       server.use(
-        http.get('/api/folders', () => HttpResponse.json([fiqh, nahw])),
+        http.get('/api/folders', () => HttpResponse.json([fiqh, nahw, hanbali])),
         http.get('/api/shelf', () =>
-          HttpResponse.json([{ ...shelfEntry, folderId: fiqh.id }, { ...shelfEntry, id: 'e2', book: otherBook, folderId: null }]),
+          HttpResponse.json([{ ...shelfEntry, folderId: hanbali.id }, { ...shelfEntry, id: 'e2', book: otherBook, folderId: null }]),
         ),
       );
       const { user, router } = renderApp('/');
-      const folders = await screen.findByRole('complementary', { name: 'Folders' });
-      expect(await screen.findAllByRole('article')).toHaveLength(2);
+      expect(await screen.findByRole('heading', { level: 1, name: 'My shelf' })).toBeInTheDocument();
+      const tiles = await screen.findByRole('list', { name: 'Folders here' });
+      expect(within(tiles).getAllByRole('button', { name: /^Open folder/ }).map((tile) => tile.textContent)).toEqual([
+        '📁الفقه1 book',
+        '📁النحو0 books',
+      ]);
+      expect(screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))).toEqual(['الموطأ']);
 
-      await user.click(within(folders).getByRole('button', { name: /^الفقه/ }));
-      expect(screen.getByRole('heading', { level: 1, name: 'الفقه' })).toBeInTheDocument();
-      expect(screen.getByRole('article', { name: book.title })).toBeInTheDocument();
-      expect(screen.queryByRole('article', { name: 'الموطأ' })).not.toBeInTheDocument();
+      await user.click(within(tiles).getByRole('button', { name: 'Open folder الفقه' }));
       expect(router.state.location.search).toBe(`?folder=${fiqh.id}`);
+      expect(screen.getByRole('heading', { level: 1, name: 'الفقه' })).toBeInTheDocument();
+      expect(screen.queryAllByRole('article')).toHaveLength(0);
+      await user.click(screen.getByRole('button', { name: 'Open folder الحنبلي' }));
+      expect(screen.getByRole('article', { name: book.title })).toBeInTheDocument();
 
-      await user.click(within(folders).getByRole('button', { name: /Not in a folder/ }));
-      expect(screen.getByRole('article', { name: 'الموطأ' })).toBeInTheDocument();
-      expect(screen.queryByRole('article', { name: book.title })).not.toBeInTheDocument();
+      const path = screen.getByRole('navigation', { name: 'Folder path' });
+      expect(within(path).getAllByRole('button').map((crumb) => crumb.textContent)).toEqual(['My shelf', 'الفقه']);
+      await user.click(within(path).getByRole('button', { name: 'My shelf' }));
+      expect(router.state.location.search).toBe('');
 
-      await user.click(within(folders).getByRole('button', { name: /^النحو/ }));
+      const sidebar = screen.getByRole('complementary', { name: 'Folders' });
+      await user.click(within(sidebar).getByRole('button', { name: /^النحو/ }));
       expect(screen.getByText(/This folder is empty/)).toBeInTheDocument();
     });
 
-    it('files a book in a folder from its card', async () => {
+    it('lists every book, with where each one is, under All books', async () => {
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh, hanbali])),
+        http.get('/api/shelf', () =>
+          HttpResponse.json([{ ...shelfEntry, folderId: hanbali.id }, { ...shelfEntry, id: 'e2', book: otherBook, folderId: null }]),
+        ),
+      );
+      const { user } = renderApp('/');
+      const sidebar = await screen.findByRole('complementary', { name: 'Folders' });
+      // Counts include the books in subfolders; nested folders start folded away.
+      expect(await within(sidebar).findByRole('button', { name: /^الفقه/ })).toHaveTextContent('1');
+      expect(within(sidebar).queryByRole('button', { name: /^الحنبلي/ })).not.toBeInTheDocument();
+      await user.click(within(sidebar).getByRole('button', { name: 'Expand الفقه' }));
+      expect(within(sidebar).getByRole('button', { name: /^الحنبلي/ })).toBeInTheDocument();
+
+      await user.click(within(sidebar).getByRole('button', { name: /^All books/ }));
+      expect(screen.getByRole('heading', { level: 1, name: 'All books' })).toBeInTheDocument();
+      expect(within(screen.getByRole('article', { name: book.title })).getByText(/الفقه › الحنبلي/)).toBeInTheDocument();
+      expect(within(screen.getByRole('article', { name: 'الموطأ' })).getByText(/My shelf/)).toBeInTheDocument();
+    });
+
+    it('moves a book into a folder from its menu', async () => {
       const { bodies, capture } = recordBodies();
       let folderId: string | null = null;
       server.use(
@@ -130,131 +164,100 @@ describe('The shelf', () => {
         }),
       );
       const { user } = renderApp('/');
-      await user.selectOptions(await screen.findByRole('combobox', { name: `Folder for ${book.title}` }), 'الفقه');
+      await user.click(await screen.findByRole('button', { name: `Actions for ${book.title}` }));
+      await user.click(screen.getByRole('menuitem', { name: 'Move to…' }));
+      const dialog = screen.getByRole('dialog', { name: `Move "${book.title}"` });
+      const place = within(dialog).getByLabelText('Move it to');
+      // Where it already is cannot be chosen.
+      expect(within(place).getByRole('option', { name: /My shelf/ })).toBeDisabled();
+      await user.selectOptions(place, fiqh.id);
+      await user.click(within(dialog).getByRole('button', { name: 'Move' }));
       await waitFor(() => expect(bodies).toEqual([{ folderId: fiqh.id }]));
-      const folders = screen.getByRole('complementary', { name: 'Folders' });
-      await waitFor(() => expect(within(folders).getByRole('button', { name: /^الفقه/ })).toHaveTextContent('1'));
+      // The card leaves the top of the shelf at once and the folder counts it.
+      await waitFor(() => expect(screen.queryByRole('article', { name: book.title })).not.toBeInTheDocument());
+      expect(within(screen.getByRole('list', { name: 'Folders here' })).getByRole('button', { name: 'Open folder الفقه' })).toHaveTextContent('1 book');
     });
 
-    it('puts a copy of a book in another folder, and only where it is not yet', async () => {
+    it('copies a book only to folders that do not hold it yet', async () => {
       const { bodies, capture } = recordBodies();
-      let copies = [{ ...shelfEntry, folderId: fiqh.id }];
       server.use(
         http.get('/api/folders', () => HttpResponse.json([fiqh, nahw])),
-        http.get('/api/shelf', () => HttpResponse.json(copies)),
+        http.get('/api/shelf', () => HttpResponse.json([shelfEntry, { ...shelfEntry, id: 'e2', folderId: fiqh.id }])),
         http.post('/api/shelf/entries', async ({ request }) => {
           await capture(request);
-          copies = [...copies, { ...shelfEntry, id: 'e2', folderId: nahw.id }];
-          return HttpResponse.json({ id: 'e2' }, { status: 201 });
+          return HttpResponse.json({ id: 'e3' }, { status: 201 });
         }),
       );
       const { user } = renderApp('/');
-      const addMenu = await screen.findByRole('combobox', { name: `Also add ${book.title} to` });
-      const offered = within(addMenu).getAllByRole('option', { hidden: true }).map((option) => option.textContent);
-      expect(offered).toEqual(['Also add to…', 'No folder', 'النحو']);
-      // The move menu keeps the current folder and disables nothing else yet.
-      const moveMenu = screen.getByRole('combobox', { name: `Folder for ${book.title}` });
-      expect(within(moveMenu).getByRole('option', { name: 'النحو' })).not.toBeDisabled();
-
-      await user.selectOptions(addMenu, 'النحو');
+      await user.click(await screen.findByRole('button', { name: `Actions for ${book.title}` }));
+      await user.click(screen.getByRole('menuitem', { name: 'Copy to…' }));
+      const place = screen.getByLabelText('Also put it in');
+      const disabled = within(place)
+        .getAllByRole('option')
+        .filter((option) => (option as HTMLOptionElement).disabled)
+        .map((option) => option.textContent?.trim());
+      expect(disabled).toEqual(['My shelf (top level)', 'الفقه']);
+      expect(place).toHaveValue(nahw.id);
+      await user.click(screen.getByRole('button', { name: 'Copy' }));
       await waitFor(() => expect(bodies).toEqual([{ bookId: book.id, folderId: nahw.id }]));
-      await waitFor(() => expect(screen.getAllByRole('article', { name: book.title })).toHaveLength(2));
-      // Each copy's move menu now refuses the folder the other copy sits in.
-      const [first] = screen.getAllByRole('combobox', { name: `Folder for ${book.title}` });
-      expect(within(first).getByRole('option', { name: 'النحو' })).toBeDisabled();
     });
 
-    it('explains when the server refuses a second copy in the same place', async () => {
+    it('says why the server refused a change', async () => {
       server.use(
         http.get('/api/folders', () => HttpResponse.json([fiqh])),
         http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
-        http.post('/api/shelf/entries', () =>
-          HttpResponse.json({ statusCode: 409, message: 'This book is already in that folder' }, { status: 409 }),
-        ),
+        http.post('/api/shelf/entries', () => HttpResponse.json({ statusCode: 409, message: 'This book is already in that folder' }, { status: 409 })),
       );
       const { user } = renderApp('/');
-      await user.selectOptions(await screen.findByRole('combobox', { name: `Also add ${book.title} to` }), 'الفقه');
+      await user.click(await screen.findByRole('button', { name: `Actions for ${book.title}` }));
+      await user.click(screen.getByRole('menuitem', { name: 'Copy to…' }));
+      await user.click(screen.getByRole('button', { name: 'Copy' }));
       expect(await screen.findByText('This book is already in that folder')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(screen.queryByText('This book is already in that folder')).not.toBeInTheDocument();
     });
 
-    it('creates a folder and opens it', async () => {
+    it('adds a book to the folder the student is in', async () => {
+      const { bodies, capture } = recordBodies();
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh])),
+        http.get('/api/shelf', () => HttpResponse.json([])),
+        http.post('/api/imports/shamela', async ({ request }) => {
+          await capture(request);
+          return HttpResponse.json(book, { status: 201 });
+        }),
+      );
+      const { user } = renderApp(`/?folder=${fiqh.id}`);
+      await user.click(await screen.findByRole('button', { name: '+ Add a matn' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add a matn to your shelf' });
+      expect(within(dialog).getByText(/It goes in/)).toHaveTextContent('It goes in: 📁 الفقه');
+      await user.type(within(dialog).getByLabelText('Shamela book link or number'), '11430');
+      await user.click(within(dialog).getByRole('button', { name: 'Import' }));
+      await waitFor(() => expect(bodies).toEqual([{ reference: '11430', folderId: fiqh.id }]));
+    });
+
+    it('creates a folder where the student is', async () => {
       const { bodies, capture } = recordBodies();
       let created = false;
-      vi.spyOn(window, 'prompt').mockReturnValue('  الحديث ');
       server.use(
         http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
-        http.get('/api/folders', () => HttpResponse.json(created ? [{ ...nahw, name: 'الحديث' }] : [])),
+        http.get('/api/folders', () => HttpResponse.json(created ? [fiqh, hanbali] : [fiqh])),
         http.post('/api/folders', async ({ request }) => {
           await capture(request);
           created = true;
-          return HttpResponse.json({ id: nahw.id, name: 'الحديث', parentId: null }, { status: 201 });
+          return HttpResponse.json(hanbali, { status: 201 });
         }),
       );
-      const { user, router } = renderApp('/');
+      const { user } = renderApp(`/?folder=${fiqh.id}`);
       await user.click(await screen.findByRole('button', { name: '+ New folder' }));
-      await waitFor(() => expect(router.state.location.search).toBe(`?folder=${nahw.id}`));
-      expect(bodies).toEqual([{ name: 'الحديث', parentId: null }]);
-      expect(await screen.findByRole('heading', { level: 1, name: 'الحديث' })).toBeInTheDocument();
+      const dialog = await screen.findByRole('dialog', { name: 'New folder inside "الفقه"' });
+      expect(within(dialog).getByRole('button', { name: 'Create' })).toBeDisabled();
+      await user.type(within(dialog).getByLabelText('Folder name'), '  الحنبلي {Enter}');
+      await waitFor(() => expect(bodies).toEqual([{ name: 'الحنبلي', parentId: fiqh.id }]));
+      expect(await screen.findByRole('button', { name: 'Open folder الحنبلي' })).toBeInTheDocument();
     });
 
-    it('opens nested folders from the tree, the subfolder tiles and the path above the heading', async () => {
-      server.use(
-        http.get('/api/folders', () => HttpResponse.json([hanbali, fiqh, nahw])),
-        http.get('/api/shelf', () =>
-          HttpResponse.json([{ ...shelfEntry, folderId: hanbali.id }, { ...shelfEntry, id: 'e2', book: otherBook, folderId: fiqh.id }]),
-        ),
-      );
-      const { user } = renderApp('/');
-      const folders = await screen.findByRole('complementary', { name: 'Folders' });
-      // Counts include the books in subfolders; nested folders start folded away.
-      expect(await within(folders).findByRole('button', { name: /^الفقه/ })).toHaveTextContent('2');
-      expect(within(folders).queryByRole('button', { name: /^الحنبلي/ })).not.toBeInTheDocument();
-      await user.click(within(folders).getByRole('button', { name: 'Expand الفقه' }));
-      expect(within(folders).getByRole('button', { name: /^الحنبلي/ })).toHaveTextContent('1');
-
-      await user.click(within(folders).getByRole('button', { name: /^الفقه/ }));
-      expect(screen.getByRole('article', { name: 'الموطأ' })).toBeInTheDocument();
-      expect(screen.queryByRole('article', { name: book.title })).not.toBeInTheDocument();
-      const subfolders = screen.getByRole('list', { name: 'Subfolders' });
-      await user.click(within(subfolders).getByRole('button', { name: /الحنبلي/ }));
-
-      expect(screen.getByRole('heading', { level: 1, name: 'الحنبلي' })).toBeInTheDocument();
-      expect(screen.getByRole('article', { name: book.title })).toBeInTheDocument();
-      const path = screen.getByRole('navigation', { name: 'Folder path' });
-      await user.click(within(path).getByRole('button', { name: 'الفقه' }));
-      expect(screen.getByRole('heading', { level: 1, name: 'الفقه' })).toBeInTheDocument();
-    });
-
-    it('names folders by their path in the book menu', async () => {
-      server.use(
-        http.get('/api/folders', () => HttpResponse.json([hanbali, fiqh])),
-        http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
-      );
-      renderApp('/');
-      const menu = await screen.findByRole('combobox', { name: `Folder for ${book.title}` });
-      await waitFor(() =>
-        expect(within(menu).getAllByRole('option').map((option) => option.textContent)).toEqual(['No folder', 'الفقه', 'الفقه › الحنبلي']),
-      );
-    });
-
-    it('creates a subfolder inside the open folder', async () => {
-      const { bodies, capture } = recordBodies();
-      vi.spyOn(window, 'prompt').mockReturnValue('الحنبلي');
-      server.use(
-        http.get('/api/shelf', () => HttpResponse.json([])),
-        http.get('/api/folders', () => HttpResponse.json([fiqh])),
-        http.post('/api/folders', async ({ request }) => {
-          await capture(request);
-          return HttpResponse.json({ id: hanbali.id, name: 'الحنبلي', parentId: fiqh.id }, { status: 201 });
-        }),
-      );
-      const { user, router } = renderApp(`/?folder=${fiqh.id}`);
-      await user.click(await screen.findByRole('button', { name: '+ Subfolder' }));
-      await waitFor(() => expect(router.state.location.search).toBe(`?folder=${hanbali.id}`));
-      expect(bodies).toEqual([{ name: 'الحنبلي', parentId: fiqh.id }]);
-    });
-
-    it('moves a folder, never offering its own subfolders as the destination', async () => {
+    it('moves a folder from its menu, never into its own subfolders', async () => {
       const { bodies, capture } = recordBodies();
       server.use(
         http.get('/api/shelf', () => HttpResponse.json([])),
@@ -265,33 +268,109 @@ describe('The shelf', () => {
         }),
       );
       const { user } = renderApp(`/?folder=${fiqh.id}`);
-      await user.click(await screen.findByRole('button', { name: 'Move folder الفقه' }));
-      const destination = screen.getByLabelText('Put it inside');
-      expect(within(destination).getAllByRole('option').map((option) => option.textContent?.trim())).toEqual([
-        'Top level (no parent folder)',
-        'النحو',
-      ]);
-      await user.selectOptions(destination, 'النحو');
+      await user.click(await screen.findByRole('button', { name: 'Actions for folder الفقه' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Move to…' }));
+      const place = screen.getByLabelText('Move it to');
+      const allowed = within(place)
+        .getAllByRole('option')
+        .filter((option) => !(option as HTMLOptionElement).disabled)
+        .map((option) => option.textContent?.trim());
+      expect(allowed).toEqual(['النحو']);
       await user.click(screen.getByRole('button', { name: 'Move' }));
       await waitFor(() => expect(bodies).toEqual([{ parentId: nahw.id }]));
     });
 
-    it('deletes a folder after asking, and goes back to every book', async () => {
+    it('deletes the open folder after asking, and goes up to where it was', async () => {
       let deleted = false;
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       server.use(
-        http.get('/api/shelf', () => HttpResponse.json([{ ...shelfEntry, folderId: deleted ? null : fiqh.id }])),
-        http.get('/api/folders', () => HttpResponse.json(deleted ? [] : [fiqh])),
-        http.delete(`/api/folders/${fiqh.id}`, () => {
+        http.get('/api/shelf', () => HttpResponse.json([{ ...shelfEntry, folderId: deleted ? null : hanbali.id }])),
+        http.get('/api/folders', () => HttpResponse.json(deleted ? [fiqh] : [fiqh, hanbali])),
+        http.delete(`/api/folders/${hanbali.id}`, () => {
           deleted = true;
           return new HttpResponse(null, { status: 204 });
         }),
       );
-      const { user, router } = renderApp(`/?folder=${fiqh.id}`);
-      await user.click(await screen.findByRole('button', { name: 'Delete folder الفقه' }));
-      await waitFor(() => expect(router.state.location.search).toBe(''));
-      expect(await screen.findByRole('article', { name: book.title })).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete folder الفقه' })).not.toBeInTheDocument());
+      const { user, router } = renderApp(`/?folder=${hanbali.id}`);
+      await user.click(await screen.findByRole('button', { name: 'Actions for folder الحنبلي' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+      const dialog = screen.getByRole('dialog', { name: 'Delete folder' });
+      expect(dialog).toHaveTextContent('Delete the folder "الحنبلي"?');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(router.state.location.search).toBe(`?folder=${fiqh.id}`));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Open folder الحنبلي' })).not.toBeInTheDocument());
+    });
+
+    it('opens the menu with a right-click, and moves through it with the keyboard', async () => {
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh])),
+        http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
+      );
+      const { user } = renderApp('/');
+      await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('article', { name: book.title }) });
+      const items = screen.getAllByRole('menuitem');
+      expect(items[0]).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(items[2]).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `Actions for ${book.title}` })).toHaveFocus();
+    });
+
+    describe('dragging', () => {
+      /** jsdom lays nothing out: give the book card and the folder tile places on screen. */
+      function layOut() {
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+          const at = (left: number, top: number, width: number, height: number) =>
+            ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+          if (this.matches('article')) return at(0, 100, 100, 150);
+          if (this.matches('li') && this.textContent?.includes('النحو')) return at(300, 0, 150, 50);
+          return at(0, 0, 0, 0);
+        });
+      }
+
+      async function dragCardToNahw(card: HTMLElement, options: { ctrlKey?: boolean } = {}) {
+        fireEvent.mouseDown(card, { button: 0, clientX: 50, clientY: 150 });
+        fireEvent.mouseMove(document, { clientX: 60, clientY: 150 });
+        const tile = screen.getByRole('button', { name: 'Open folder النحو' }).closest('li')!;
+        // Keep moving, as a hand does, until the shelf has measured its folders and shows the tile ready for the drop.
+        await waitFor(() => {
+          fireEvent.mouseMove(document, { clientX: 375, clientY: 25, ...options });
+          expect(tile.className).toMatch(/allowed/);
+        });
+        fireEvent.mouseUp(document, { clientX: 375, clientY: 25, ...options });
+      }
+
+      it('moves a book dropped on a folder', async () => {
+        layOut();
+        const { bodies, capture } = recordBodies();
+        server.use(
+          http.get('/api/folders', () => HttpResponse.json([nahw])),
+          http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
+          http.put(`/api/shelf/entries/${shelfEntry.id}/folder`, async ({ request }) => {
+            await capture(request);
+            return new HttpResponse(null, { status: 204 });
+          }),
+        );
+        renderApp('/');
+        await dragCardToNahw(await screen.findByRole('article', { name: book.title }));
+        await waitFor(() => expect(bodies).toEqual([{ folderId: nahw.id }]));
+      });
+
+      it('copies a book dropped with Ctrl held', async () => {
+        layOut();
+        const { bodies, capture } = recordBodies();
+        server.use(
+          http.get('/api/folders', () => HttpResponse.json([nahw])),
+          http.get('/api/shelf', () => HttpResponse.json([shelfEntry])),
+          http.post('/api/shelf/entries', async ({ request }) => {
+            await capture(request);
+            return HttpResponse.json({ id: 'e2' }, { status: 201 });
+          }),
+        );
+        renderApp('/');
+        await dragCardToNahw(await screen.findByRole('article', { name: book.title }), { ctrlKey: true });
+        await waitFor(() => expect(bodies).toEqual([{ bookId: book.id, folderId: nahw.id }]));
+      });
     });
   });
 
@@ -330,7 +409,7 @@ describe('The shelf', () => {
       await user.click(await screen.findByRole('button', { name: '+ Add a matn' }));
       await user.click(await screen.findByRole('button', { name: 'Add متن الآجرومية' }));
       await waitFor(() => expect(router.state.location.pathname).toBe(`/books/${book.id}/pages/1`));
-      expect(bodies).toEqual([{ reference: '11371' }]);
+      expect(bodies).toEqual([{ reference: '11371', folderId: null }]);
     });
 
     it('still offers import by link and by pasting', async () => {

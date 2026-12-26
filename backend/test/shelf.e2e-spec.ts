@@ -1,4 +1,4 @@
-import { addMatn, importMatn } from './support/library.js';
+import { addMatn, importMatn, MATN_BOOK_ID } from './support/library.js';
 import { createTestApp, signedInAgent, type TestApp } from './support/test-app.js';
 
 interface Entry {
@@ -83,5 +83,47 @@ describe('The same book in several folders (API)', () => {
     const { body: entries } = await agent.get('/api/shelf').expect(200);
     await stranger.delete(`/api/shelf/entries/${entries[0].id}`).expect(404);
     await stranger.put(`/api/shelf/entries/${entries[0].id}/folder`).send({ folderId: null }).expect(404);
+  });
+
+  it('deletes a folder holding a book that is also elsewhere, keeping one copy', async () => {
+    const { agent, bookId, fiqh, term, shelf } = await setUp();
+    // Loose and in Fiqh: deleting Fiqh leaves the loose copy alone.
+    await agent.post('/api/shelf/entries').send({ bookId, folderId: fiqh.id }).expect(201);
+    await agent.delete(`/api/folders/${fiqh.id}`).expect(204);
+    expect((await shelf()).map((entry) => entry.folderId)).toEqual([null]);
+
+    // Only in two subfolders of Term 1: deleting Term 1 puts one copy back on the shelf.
+    const { body: a } = await agent.post('/api/folders').send({ name: 'A', parentId: term.id }).expect(201);
+    const { body: b } = await agent.post('/api/folders').send({ name: 'B', parentId: term.id }).expect(201);
+    const [loose] = await shelf();
+    await agent.put(`/api/shelf/entries/${loose.id}/folder`).send({ folderId: a.id }).expect(204);
+    await agent.post('/api/shelf/entries').send({ bookId, folderId: b.id }).expect(201);
+    await agent.delete(`/api/folders/${term.id}`).expect(204);
+    expect((await shelf()).map((entry) => entry.folderId)).toEqual([null]);
+  });
+
+  it('imports into the place the student is looking at, even when the book is already in another folder', async () => {
+    const { agent, fiqh, shelf } = await setUp();
+    const [loose] = await shelf();
+    await agent.put(`/api/shelf/entries/${loose.id}/folder`).send({ folderId: fiqh.id }).expect(204);
+    const importInto = (folderId: string | null) =>
+      agent.post('/api/imports/shamela').send({ reference: String(MATN_BOOK_ID), folderId }).expect(201);
+
+    // On the main page (the top of the shelf): a second copy, beside the one in Fiqh.
+    await importInto(null);
+    expect(new Set((await shelf()).map((entry) => entry.folderId))).toEqual(new Set([fiqh.id, null]));
+    // Into places that already hold it: nothing changes, and nothing fails.
+    await importInto(null);
+    await importInto(fiqh.id);
+    expect(await shelf()).toHaveLength(2);
+    // Without a place, as before: it is on the shelf already, so nothing is added.
+    await agent.post('/api/imports/shamela').send({ reference: String(MATN_BOOK_ID) }).expect(201);
+    expect(await shelf()).toHaveLength(2);
+  });
+
+  it("refuses to import into someone else's folder", async () => {
+    const { body: strangersFolder } = await (await signedInAgent(testApp.app)).agent.post('/api/folders').send({ name: 'Theirs' }).expect(201);
+    const { agent } = await signedInAgent(testApp.app);
+    await agent.post('/api/imports/shamela').send({ reference: String(MATN_BOOK_ID), folderId: strangersFolder.id }).expect(400);
   });
 });

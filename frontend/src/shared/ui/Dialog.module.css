@@ -8,6 +8,10 @@
   background: var(--surface);
 }
 
+.small {
+  width: min(400px, 92vw);
+}
+
 .dialog::backdrop {
   background: rgb(43 33 24 / 35%);
 }

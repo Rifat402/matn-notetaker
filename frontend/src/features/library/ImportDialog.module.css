@@ -5,6 +5,16 @@
   margin-bottom: 1rem;
 }
 
+.destination {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.destination strong {
+  color: var(--ink);
+}
+
 .tab {
   border: none;
   background: none;

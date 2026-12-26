@@ -29,14 +29,15 @@ export class BookImportService {
     private readonly copier: BookCopyService,
   ) {}
 
-  async importFromShamela(userId: string, reference: string): Promise<BookDto> {
+  /** `folderId`: where on the shelf the book goes (null: the top); left out, anywhere it already is. */
+  async importFromShamela(userId: string, reference: string, folderId?: string | null): Promise<BookDto> {
     const shamelaBookId = parseShamelaReference(reference);
     if (shamelaBookId === null) throw new BadRequestException('Not a Shamela book reference');
     const existing = await this.books.findByShamelaId(shamelaBookId);
     const bookId = existing?.id ?? (await this.createShamelaBook(shamelaBookId));
     // From a local library the rest of the book is copied in the background.
     this.copier.schedule(bookId, shamelaBookId);
-    return this.shelve(userId, bookId);
+    return this.shelve(userId, bookId, folderId);
   }
 
   async importManual(userId: string, input: ImportManualBookInput): Promise<BookDto> {
@@ -48,7 +49,7 @@ export class BookImportService {
       authorName: input.authorName ?? null,
       pages,
     });
-    return this.shelve(userId, bookId);
+    return this.shelve(userId, bookId, input.folderId);
   }
 
   private async createShamelaBook(shamelaBookId: number): Promise<string> {
@@ -71,8 +72,9 @@ export class BookImportService {
       : this.authors.upsertShamelaAuthor(author.shamelaAuthorId, author.name);
   }
 
-  private async shelve(userId: string, bookId: string): Promise<BookDto> {
-    await this.shelf.add(userId, bookId);
+  private async shelve(userId: string, bookId: string, folderId: string | null | undefined): Promise<BookDto> {
+    if (folderId === undefined) await this.shelf.add(userId, bookId);
+    else await this.shelf.place(userId, bookId, folderId);
     return this.access.requireReadable(bookId, userId);
   }
 }

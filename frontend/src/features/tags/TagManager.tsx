@@ -1,4 +1,5 @@
 import { Button } from '../../shared/ui/Button';
+import { useDialogs } from '../../shared/ui/dialogs/dialogsContext';
 import { ErrorMessage } from '../../shared/ui/StatusMessage';
 import { useDeleteTag, useRenameTag, useTags } from './hooks';
 import styles from './TagManager.module.css';
@@ -13,14 +14,21 @@ export function TagManager({ activeTagId, onSelect }: TagManagerProps) {
   const tags = useTags();
   const rename = useRenameTag();
   const remove = useDeleteTag();
+  const dialogs = useDialogs();
 
-  const promptRename = (id: string, current: string) => {
-    const name = window.prompt('Rename tag', current)?.trim();
+  const promptRename = async (id: string, current: string) => {
+    const name = await dialogs.prompt({ title: 'Rename tag', label: 'Tag name', defaultValue: current, confirmLabel: 'Rename' });
     if (name && name !== current) rename.mutate({ id, name });
   };
 
-  const confirmDelete = (id: string, name: string) => {
-    if (!window.confirm(`Delete the tag "${name}"? Notes keep their text.`)) return;
+  const confirmDelete = async (id: string, name: string) => {
+    const confirmed = await dialogs.confirm({
+      title: 'Delete tag',
+      message: `Delete the tag "${name}"? Notes keep their text.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     if (activeTagId === id) onSelect(undefined);
     remove.mutate(id);
   };

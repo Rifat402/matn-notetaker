@@ -11,12 +11,23 @@ import { useOpenBook } from './useOpenBook';
 
 type Source = 'library' | 'shamela' | 'manual';
 
+/** The place on the shelf a new book goes: the folder being looked at, or the top of the shelf. */
+export interface ShelfPlace {
+  folderId: string | null;
+  name: string;
+}
+
 interface ImportDialogProps {
   open: boolean;
   onClose: () => void;
+  destination: ShelfPlace;
 }
 
-export function ImportDialog({ open, onClose }: ImportDialogProps) {
+/**
+ * Adds a book to the place the student is looking at. A book already in
+ * another folder gets a second copy here, since each place holds a book once.
+ */
+export function ImportDialog({ open, onClose, destination }: ImportDialogProps) {
   const [chosen, setChosen] = useState<Source | null>(null);
   // Asking for every book once tells us whether the server has a local library.
   const library = useShamelaLibrary('', open);
@@ -37,19 +48,27 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
           Paste text
         </TabButton>
       </div>
-      <ImportForm source={source} onDone={onClose} />
+      <p className={styles.destination}>
+        It goes in: <strong dir="auto">📁 {destination.name}</strong>
+      </p>
+      <ImportForm source={source} folderId={destination.folderId} onDone={onClose} />
     </Dialog>
   );
 }
 
-function ImportForm({ source, onDone }: { source: Source; onDone: () => void }) {
+interface FormProps {
+  folderId: string | null;
+  onDone: () => void;
+}
+
+function ImportForm({ source, ...props }: FormProps & { source: Source }) {
   switch (source) {
     case 'library':
-      return <LibraryImportForm onDone={onDone} />;
+      return <LibraryImportForm {...props} />;
     case 'shamela':
-      return <ShamelaImportForm onDone={onDone} />;
+      return <ShamelaImportForm {...props} />;
     case 'manual':
-      return <ManualImportForm onDone={onDone} />;
+      return <ManualImportForm {...props} />;
   }
 }
 
@@ -61,14 +80,14 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
   );
 }
 
-function ShamelaImportForm({ onDone }: { onDone: () => void }) {
+function ShamelaImportForm({ folderId, onDone }: FormProps) {
   const [reference, setReference] = useState('');
   const importBook = useImportFromShamela();
   const openBook = useOpenBook(onDone);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    importBook.mutate(reference, { onSuccess: openBook });
+    importBook.mutate({ reference, folderId }, { onSuccess: openBook });
   };
 
   return (
@@ -91,7 +110,7 @@ function ShamelaImportForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ManualImportForm({ onDone }: { onDone: () => void }) {
+function ManualImportForm({ folderId, onDone }: FormProps) {
   const [form, setForm] = useState({ title: '', authorName: '', text: '' });
   const importBook = useImportManual();
   const openBook = useOpenBook(onDone);
@@ -100,7 +119,7 @@ function ManualImportForm({ onDone }: { onDone: () => void }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     importBook.mutate(
-      { title: form.title, text: form.text, authorName: form.authorName || undefined },
+      { title: form.title, text: form.text, authorName: form.authorName || undefined, folderId },
       { onSuccess: openBook },
     );
   };

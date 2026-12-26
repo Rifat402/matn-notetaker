@@ -45,6 +45,11 @@ export class ShelfRepository {
     await this.db.insert(shelfEntries).values({ userId, bookId }).onConflictDoNothing();
   }
 
+  /** Puts the book in that folder (or loose); nothing happens when it is already there. */
+  async placeEntry(userId: string, bookId: string, folderId: string | null): Promise<void> {
+    await this.db.insert(shelfEntries).values({ userId, bookId, folderId }).onConflictDoNothing();
+  }
+
   /** Another place for the book; refused when it already sits in that folder (or loose). */
   async addEntry(userId: string, bookId: string, folderId: string | null): Promise<string> {
     try {

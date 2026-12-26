@@ -1,0 +1,16 @@
+/* How any drop target shows a drag over it: welcome, or refused. */
+.allowed {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+
+.refused {
+  outline: 2px dashed var(--danger);
+  outline-offset: 2px;
+  cursor: no-drop;
+}
+
+.dragging {
+  opacity: 0.4;
+}
