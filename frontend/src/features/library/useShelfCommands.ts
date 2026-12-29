@@ -1,6 +1,8 @@
 import type { FolderDto, ShelfEntryDto } from '@matn/contracts';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useDialogs } from '../../shared/ui/dialogs/dialogsContext';
+import { useCreateNotebook } from '../notebooks/hooks';
 import { useAddShelfEntry, useCreateFolder, useDeleteFolder, useMoveShelfEntry, useRemoveShelfEntry, useUpdateFolder } from './hooks';
 import { buildFolderTree, descendantIds, flattenTree } from './lib/folderTree';
 import { planDrop, type DragItem, type DropPlan, type DropTarget } from './lib/shelfDrop';
@@ -28,9 +30,11 @@ export function useShelfCommands({ entries, folders, view, setView }: ShelfComma
   const createFolder = useCreateFolder();
   const updateFolder = useUpdateFolder();
   const deleteFolder = useDeleteFolder();
+  const createNotebook = useCreateNotebook();
+  const navigate = useNavigate();
   const [refusal, setRefusal] = useState<Error | null>(null);
 
-  const mutations = [moveEntry, copyEntry, removeEntry, createFolder, updateFolder, deleteFolder];
+  const mutations = [moveEntry, copyEntry, removeEntry, createFolder, updateFolder, deleteFolder, createNotebook];
   /** Why the last change did not happen: refused by the rules, or by the server. */
   const problem: Error | null = refusal ?? mutations.find((mutation) => mutation.isError)?.error ?? null;
   const clear = () => {
@@ -92,6 +96,21 @@ export function useShelfCommands({ entries, folders, view, setView }: ShelfComma
     createFolder.mutate({ name, parentId: parent?.id ?? null });
   };
 
+  /** A new notebook in the folder being looked at (or the top of the shelf), opened for writing. */
+  const newNotebook = async (folder: FolderDto | null) => {
+    const title = await dialogs.prompt({
+      title: folder ? `New notebook in "${folder.name}"` : 'New notebook',
+      label: 'Title',
+      confirmLabel: 'Create',
+    });
+    if (!title?.trim()) return;
+    clear();
+    createNotebook.mutate(
+      { title: title.trim(), folderId: folder?.id ?? null },
+      { onSuccess: (notebook) => navigate(`/notebooks/${notebook.id}`) },
+    );
+  };
+
   const renameFolder = async (folder: FolderDto) => {
     const name = await dialogs.prompt({ title: 'Rename folder', label: 'Folder name', defaultValue: folder.name, confirmLabel: 'Rename' });
     if (!name || name === folder.name) return;
@@ -120,15 +139,27 @@ export function useShelfCommands({ entries, folders, view, setView }: ShelfComma
   const removeCopy = async (entry: ShelfEntryDto) => {
     const copies = entries.filter((other) => other.book.id === entry.book.id).length;
     const place = targetOf(entry.folderId).name;
-    const confirmed = await dialogs.confirm({
-      title: 'Remove book',
-      message:
-        copies > 1
-          ? `Take "${entry.book.title}" out of ${place}? It stays in its other ${copies === 2 ? 'place' : `${copies - 1} places`} on your shelf.`
-          : `Take "${entry.book.title}" off your shelf? Your notes on it are kept.`,
-      confirmLabel: 'Remove',
-      danger: true,
-    });
+    // A notebook lives only on the shelf: taking away its last place deletes it, and the server does so.
+    const deletesNotebook = entry.book.source === 'notebook' && copies === 1;
+    const kind = entry.book.source === 'notebook' ? 'notebook' : 'book';
+    const confirmed = await dialogs.confirm(
+      deletesNotebook
+        ? {
+            title: 'Delete notebook',
+            message: `"${entry.book.title}" is in no other place on your shelf, so removing it deletes the notebook and everything written in it.`,
+            confirmLabel: 'Delete',
+            danger: true,
+          }
+        : {
+            title: `Remove ${kind}`,
+            message:
+              copies > 1
+                ? `Take "${entry.book.title}" out of ${place}? It stays in its other ${copies === 2 ? 'place' : `${copies - 1} places`} on your shelf.`
+                : `Take "${entry.book.title}" off your shelf? Your notes on it are kept.`,
+            confirmLabel: 'Remove',
+            danger: true,
+          },
+    );
     if (!confirmed) return;
     clear();
     removeEntry.mutate(entry.id);
@@ -139,12 +170,14 @@ export function useShelfCommands({ entries, folders, view, setView }: ShelfComma
     moveTo: (item: DragItem) => sendTo(item, false),
     copyTo: (item: DragItem) => sendTo(item, true),
     newFolder,
+    newNotebook,
     renameFolder,
     removeFolder,
     removeCopy,
     problem,
     dismissProblem: clear,
     creatingFolder: createFolder.isPending,
+    creatingNotebook: createNotebook.isPending,
   };
 }
 

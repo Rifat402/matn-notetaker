@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { expect, importStubBook, selectInMatn, test } from '../support/fixtures';
 
 test.describe('The notes index', () => {
@@ -35,13 +34,17 @@ test.describe('The notes index', () => {
 
     await page.getByRole('button', { name: 'Export PDF' }).click();
     await page.getByLabel(/Annotated pages/).check();
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download PDF' }).click();
-    const download = await downloadPromise;
+    // The PDF opens in a new tab, in the browser's viewer.
+    const popupPromise = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Open PDF' }).click();
+    const popup = await popupPromise;
+    await popup.waitForURL(/^blob:/);
 
-    expect(download.suggestedFilename()).toMatch(/^matn-notes-pages-\d{4}-\d{2}-\d{2}\.pdf$/);
-    const pdf = await readFile((await download.path())!);
-    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-    expect(pdf.byteLength).toBeGreaterThan(5_000);
+    const pdf = await popup.evaluate(async () => {
+      const bytes = new Uint8Array(await (await fetch(location.href)).arrayBuffer());
+      return { start: new TextDecoder().decode(bytes.subarray(0, 5)), length: bytes.byteLength };
+    });
+    expect(pdf.start).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(5_000);
   });
 });

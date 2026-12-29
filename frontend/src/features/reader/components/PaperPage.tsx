@@ -1,9 +1,9 @@
-import type { AnnotationColor, AnnotationDto, BookPageDto, RangedAnnotationKind } from '@matn/contracts';
-import { useRef, useState, type MouseEvent, type RefObject } from 'react';
+import type { AnnotationColor, AnnotationDto, BookPageDto, RangedAnnotationKind, TextMatch } from '@matn/contracts';
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import type { ReaderTool } from '../readerStore';
 import { getSelectionOffsets, type TextOffsets } from '../lib/selection';
 import { InkLayer } from './InkLayer';
-import { MarkedText } from './MarkedText';
+import { FoundText, MarkedText } from './MarkedText';
 import { SelectionMenu } from './SelectionMenu';
 import styles from './PaperPage.module.css';
 
@@ -15,6 +15,8 @@ interface PaperPageProps {
   fontScale: number;
   activeId: string | null;
   paperRef: RefObject<HTMLElement | null>;
+  /** The book search's matches on this page, when a search is open. */
+  found?: PageFinds;
   onMark: (kind: RangedAnnotationKind, offsets: TextOffsets) => void;
   onStroke: (inkPath: string) => void;
   onSelectAnnotation: (id: string | null) => void;
@@ -26,6 +28,13 @@ const MARKING_TOOLS: Partial<Record<ReaderTool, RangedAnnotationKind>> = {
   underline: 'underline',
   note: 'note',
 };
+
+/** Where the book search matched on one page, and which match is being looked at. */
+export interface PageFinds {
+  body: TextMatch[];
+  footnotes: TextMatch[];
+  active: { part: 'body' | 'footnotes'; ordinal: number } | null;
+}
 
 interface PendingSelection {
   offsets: TextOffsets;
@@ -39,6 +48,14 @@ export function PaperPage(props: PaperPageProps) {
   const [selection, setSelection] = useState<PendingSelection | null>(null);
   const ranged = annotations.filter((a) => a.kind !== 'ink');
   const strokes = annotations.filter((a) => a.kind === 'ink');
+  const { found } = props;
+  const activeKey = found?.active ? `${page.pageIndex}:${found.active.part}:${found.active.ordinal}` : null;
+
+  // Bring the match being looked at into view, once it is drawn.
+  useEffect(() => {
+    if (activeKey === null) return;
+    paperRef.current?.querySelector('[data-found-active]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [activeKey, paperRef]);
 
   const readSelection = (): PendingSelection | null => {
     const domSelection = window.getSelection();
@@ -93,11 +110,21 @@ export function PaperPage(props: PaperPageProps) {
         onMouseUp={handleMouseUp}
         onClick={handleClick}
       >
-        <MarkedText text={page.body} annotations={ranged} activeId={activeId} />
+        <MarkedText
+          text={page.body}
+          annotations={ranged}
+          activeId={activeId}
+          found={found?.body}
+          activeFound={found?.active?.part === 'body' ? found.active.ordinal : null}
+        />
       </div>
       {page.footnotes && (
         <footer className={styles.hamesh} lang="ar" dir="rtl">
-          {page.footnotes}
+          {found ? (
+            <FoundText text={page.footnotes} found={found.footnotes} activeFound={found.active?.part === 'footnotes' ? found.active.ordinal : null} />
+          ) : (
+            page.footnotes
+          )}
         </footer>
       )}
       <div className={styles.folio}>{page.pageIndex}</div>

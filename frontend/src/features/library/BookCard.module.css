@@ -74,3 +74,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A notebook: a plain page with ruled lines, beside the bound books. */
+.notebook {
+  border-color: var(--line);
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 0 1.6rem, rgb(161 42 29 / 35%) 1.6rem calc(1.6rem + 1px), transparent calc(1.6rem + 1px)),
+    repeating-linear-gradient(var(--surface) 0 1.45rem, var(--line) 1.45rem calc(1.45rem + 1px));
+  color: var(--ink);
+}

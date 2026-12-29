@@ -72,3 +72,37 @@ textarea {
     display: none !important;
   }
 }
+
+/* Matches of a search in the book, drawn over the student's own marks. */
+.search-hit {
+  background: rgb(176 141 87 / 28%);
+  color: inherit;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(176 141 87 / 45%);
+}
+
+.search-hit-active {
+  background: rgb(176 141 87 / 60%);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+@media print {
+  .search-hit,
+  .search-hit-active {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* A note's or notebook's link to a page, book or notebook of the student's own. */
+.library-link,
+a[data-internal] {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.library-link:hover,
+a[data-internal]:hover {
+  text-decoration-style: solid;
+}

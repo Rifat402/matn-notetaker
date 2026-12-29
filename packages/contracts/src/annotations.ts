@@ -84,6 +84,8 @@ export interface AnnotationDto {
   body: string | null;
   inkPath: string | null;
   tags: TagDto[];
+  /** Whether the student keeps this as a revision card. */
+  inReview: boolean;
   createdAt: string;
   updatedAt: string;
 }

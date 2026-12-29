@@ -3,15 +3,23 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import type { TextEdit } from '../../shared/lib/textEdit';
 import { useSourceResults, type SourceResults } from './hooks';
 import { formatCitation } from './lib/citation';
+import { findLinkCommand, matchingLinkCommands, type LinkCommand } from './lib/linkCommand';
 import { findSourceCommand, matchingCommands, type CommandInfo, type SourceCommand } from './lib/sourceCommand';
+import { useLinkOptions, type LinkOption, type LinkPlace, type LinkResults } from './useLinkOptions';
 
-export type PanelOption = { kind: 'command'; info: CommandInfo } | { kind: 'item'; item: SourceItemDto };
+/** Any command the panel understands: quoting a source, or linking into the library. */
+export type PanelCommand = SourceCommand | LinkCommand;
+
+export const isLinkCommand = (command: PanelCommand | null): command is LinkCommand => command?.kind === 'link' || command?.kind === 'page';
+
+export type PanelOption = { kind: 'command'; info: CommandInfo } | { kind: 'item'; item: SourceItemDto } | { kind: 'link'; link: LinkOption };
 
 export interface CommandPanelState {
   /** The command under the caret, while the panel is open. */
-  command: SourceCommand | null;
+  command: PanelCommand | null;
   options: PanelOption[];
   results: SourceResults;
+  links: LinkResults;
   activeIndex: number;
   listboxId: string;
   optionId: (index: number) => string;
@@ -23,28 +31,36 @@ interface UseCommandPanelArgs {
   value: string;
   /** Applies a change the panel makes to the note, such as an inserted citation. */
   onEdit: (edit: TextEdit) => void;
+  /** The book page the text is written on, for `\page`; left out in notebooks. */
+  place?: LinkPlace;
 }
 
 /**
  * The `\` command panel of a text box: works out the command under the caret,
- * fetches what it names, and replaces the command with the chosen collection
- * name or citation. The text box reports its caret and keys; the panel shows
+ * fetches what it names, and replaces the command with the chosen command
+ * name, citation or link. The text box reports its caret and keys; the panel shows
  * the state.
  */
-export function useCommandPanel({ value, onEdit }: UseCommandPanelArgs) {
+export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
   const [caret, setCaret] = useState<number | null>(null);
   /** Where the command the student dismissed with Escape starts. */
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [active, setActive] = useState({ key: '', index: 0 });
   const listboxId = useId();
 
-  const found = caret === null ? null : findSourceCommand(value, caret);
+  const found = caret === null ? null : (findLinkCommand(value, caret) ?? findSourceCommand(value, caret));
   const command = found && found.start !== dismissedAt ? found : null;
-  const results = useSourceResults(command);
+  const results = useSourceResults(isLinkCommand(command) ? null : command);
+  const links = useLinkOptions(isLinkCommand(command) ? command : null, place);
   const options: PanelOption[] =
     command?.kind === 'collections'
-      ? matchingCommands(command.prefix).map((info) => ({ kind: 'command', info }))
-      : results.items.map((item) => ({ kind: 'item', item }));
+      ? [...matchingCommands(command.prefix), ...matchingLinkCommands(command.prefix, { inBook: place !== undefined })].map((info) => ({
+          kind: 'command',
+          info,
+        }))
+      : isLinkCommand(command)
+        ? links.options.map((link) => ({ kind: 'link', link }))
+        : results.items.map((item) => ({ kind: 'item', item }));
 
   // The highlighted option goes back to the first whenever the command's text changes.
   const commandText = command ? `${command.start}|${value.slice(command.start, command.end)}` : '';
@@ -60,7 +76,9 @@ export function useCommandPanel({ value, onEdit }: UseCommandPanelArgs) {
   };
 
   const choose = (option: PanelOption) =>
-    replaceCommand(option.kind === 'command' ? `\\${option.info.command}.` : formatCitation(option.item));
+    replaceCommand(
+      option.kind === 'command' ? `\\${option.info.command}.` : option.kind === 'link' ? option.link.markdown : formatCitation(option.item),
+    );
 
   /** Handles the panel's keys; true when the key was used and the text box should ignore it. */
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -90,6 +108,7 @@ export function useCommandPanel({ value, onEdit }: UseCommandPanelArgs) {
     command,
     options,
     results,
+    links,
     activeIndex,
     listboxId,
     optionId: (index) => `${listboxId}-option-${index}`,

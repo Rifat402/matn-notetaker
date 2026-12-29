@@ -5,6 +5,7 @@ interface Entry {
   id: string;
   folderId: string | null;
   lastPageIndex: number;
+  lastReadAt: string | null;
   book: { id: string };
 }
 
@@ -62,8 +63,13 @@ describe('The same book in several folders (API)', () => {
   it('shares one reading position between every copy', async () => {
     const { agent, bookId, fiqh, shelf } = await setUp();
     await agent.post('/api/shelf/entries').send({ bookId, folderId: fiqh.id }).expect(201);
+    expect((await shelf()).map((entry) => entry.lastReadAt)).toEqual([null, null]);
+    const before = Date.now();
     await agent.patch(`/api/shelf/${bookId}`).send({ lastPageIndex: 2 }).expect(204);
-    expect((await shelf()).map((entry) => entry.lastPageIndex)).toEqual([2, 2]);
+    const entries = await shelf();
+    expect(entries.map((entry) => entry.lastPageIndex)).toEqual([2, 2]);
+    // When it was last read, for sorting the shelf by recently read.
+    for (const entry of entries) expect(Date.parse(entry.lastReadAt!)).toBeGreaterThanOrEqual(before - 1000);
   });
 
   it('does not add a loose copy when an imported book already sits in a folder', async () => {

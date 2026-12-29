@@ -14,8 +14,8 @@ interface ReaderTopBarProps {
 }
 
 export function ReaderTopBar({ book, pageIndex, onGoTo }: ReaderTopBarProps) {
-  const toggleToc = useReaderStore((state) => state.toggleToc);
-  const tocOpen = useReaderStore((state) => state.tocOpen);
+  const togglePanel = useReaderStore((state) => state.togglePanel);
+  const panel = useReaderStore((state) => state.panel);
   const exportPage = useExportPage();
   return (
     <header className={`${styles.bar} no-print`}>
@@ -23,8 +23,16 @@ export function ReaderTopBar({ book, pageIndex, onGoTo }: ReaderTopBarProps) {
         <Link to="/" className={styles.back}>
           ← Shelf
         </Link>
-        <Button variant="ghost" aria-pressed={tocOpen} onClick={toggleToc}>
+        <Button variant="ghost" aria-pressed={panel === 'contents'} onClick={() => togglePanel('contents')}>
           ☰ Contents
+        </Button>
+        <Button
+          variant="ghost"
+          aria-pressed={panel === 'search'}
+          title="Search this book (Ctrl+F)"
+          onClick={() => togglePanel('search')}
+        >
+          ⌕ Search
         </Button>
       </div>
       <h1 className={styles.title} lang="ar">
@@ -43,12 +51,12 @@ export function ReaderTopBar({ book, pageIndex, onGoTo }: ReaderTopBarProps) {
         </Link>
         <Button
           variant="ghost"
-          aria-label="Export this page as PDF"
-          title="Export this page as PDF, with its marks and margin notes"
+          aria-label="Open this page as PDF"
+          title="Open this page as a PDF in a new tab, with its marks and margin notes"
           busy={exportPage.isPending}
-          onClick={() => exportPage.mutate({ bookId: book.id, pageIndex })}
+          onClick={() => exportPage.run({ bookId: book.id, pageIndex })}
         >
-          ⤓ PDF
+          PDF ↗
         </Button>
         {exportPage.isError && (
           <span role="alert" className={styles.exportError}>

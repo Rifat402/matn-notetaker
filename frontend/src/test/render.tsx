@@ -11,7 +11,7 @@ export function renderApp(url: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  useReaderStore.setState({ tool: 'select', color: 'yellow', fontScale: 1, tocOpen: false, activeAnnotationId: null });
+  useReaderStore.setState({ tool: 'select', color: 'yellow', fontScale: 1, panel: null, activeAnnotationId: null });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
   const user = userEvent.setup();
   const view = render(

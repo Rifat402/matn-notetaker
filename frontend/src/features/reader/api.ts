@@ -2,6 +2,7 @@ import type {
   AnnotationDto,
   BookDto,
   BookPageDto,
+  BookSearchResultDto,
   CreateAnnotationInput,
   TocEntryDto,
   UpdateAnnotationInput,
@@ -26,3 +27,6 @@ export const updateAnnotation = (annotationId: string, input: UpdateAnnotationIn
 
 export const deleteAnnotation = (annotationId: string) =>
   apiRequest<void>(`/annotations/${annotationId}`, { method: 'DELETE' });
+
+export const searchBook = (bookId: string, q: string, signal?: AbortSignal) =>
+  apiRequest<BookSearchResultDto>(`/books/${bookId}/search`, { query: { q }, signal });

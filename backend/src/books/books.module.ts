@@ -5,6 +5,7 @@ import { BookAccessService } from './book-access.service.js';
 import { BookCopyService } from './book-copy.service.js';
 import { BookPagesRepository } from './book-pages.repository.js';
 import { BookPagesService } from './book-pages.service.js';
+import { BookSearchService } from './book-search.service.js';
 import { BooksController } from './books.controller.js';
 import { BooksRepository } from './books.repository.js';
 import { ShamelaPageStore } from './shamela-page-store.service.js';
@@ -22,6 +23,7 @@ import { TocService } from './toc.service.js';
     BookAccessService,
     BookCopyService,
     BookPagesService,
+    BookSearchService,
     ShamelaPageStore,
     TocService,
   ],

@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { annotation, book, page } from '../../test/fixtures';
+import { annotation, book, page, shelfEntry } from '../../test/fixtures';
 import { recordBodies, useSessionAs } from '../../test/handlers';
+import { fakePdfTab } from '../../test/pdfTab';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 import { useReaderStore } from './readerStore';
@@ -109,6 +110,51 @@ describe('The reader', () => {
     await waitFor(() => expect(bodies).toEqual([{ body: 'تعريف الكلام' }]));
   });
 
+  it('follows a link in a note to the page it names, without opening the note for editing', async () => {
+    const body = `انظر [صفحة 3](/books/${book.id}/pages/3)`;
+    serveBook([annotation({ id: 'note-1', kind: 'note', body, startOffset: 0, endOffset: 6 })]);
+    const { user, router } = renderApp(pagePath(1));
+    const link = await screen.findByRole('link', { name: 'صفحة 3' });
+    await user.click(link);
+    await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(3)));
+    expect(screen.queryByLabelText('Note')).not.toBeInTheDocument();
+  });
+
+  it('makes the open mark a revision card, and stops revising it', async () => {
+    let inReview = false;
+    const requests: string[] = [];
+    serveBook([]);
+    server.use(
+      http.get(`/api/books/${book.id}/pages/:pageIndex/annotations`, () =>
+        HttpResponse.json([annotation({ id: 'note-1', kind: 'note', body: 'تعريف', startOffset: 0, endOffset: 6, inReview })]),
+      ),
+      http.post('/api/review/cards', async ({ request }) => {
+        requests.push(`add ${JSON.stringify(await request.json())}`);
+        inReview = true;
+        return HttpResponse.json({ added: 1, alreadyCards: 0 });
+      }),
+      http.delete('/api/review/cards/note-1', () => {
+        requests.push('remove');
+        inReview = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderApp(pagePath(1));
+    await user.click(await screen.findByRole('article', { name: 'Margin note' }));
+    await user.click(await screen.findByRole('button', { name: '＋ Revise' }));
+    expect(await screen.findByRole('button', { name: '✓ Revising' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: '✓ Revising' }));
+    expect(await screen.findByRole('button', { name: '＋ Revise' })).toHaveAttribute('aria-pressed', 'false');
+    expect(requests).toEqual(['add {"annotationId":"note-1"}', 'remove']);
+  });
+
+  it('opens a book linked without a page where the student left off', async () => {
+    serveBook([]);
+    server.use(http.get('/api/shelf', () => HttpResponse.json([{ ...shelfEntry, lastPageIndex: 2 }])));
+    const { router } = renderApp(`/books/${book.id}`);
+    await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(2)));
+  });
+
   it('keeps a new note open while it is written, and saves it', async () => {
     serveBook([annotation({ id: 'note-1', kind: 'note', body: null, startOffset: 0, endOffset: 6 })]);
     const { bodies, capture } = recordBodies();
@@ -195,39 +241,44 @@ describe('The reader', () => {
         return new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } });
       }),
     );
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-
-    const { user } = renderApp(pagePath(2));
-    await user.click(await screen.findByRole('button', { name: 'Export this page as PDF' }));
-
-    await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(Object.fromEntries(exportUrl!.searchParams)).toEqual({ bookId: book.id, pageIndex: '2', layout: 'pages' });
-    click.mockRestore();
-    vi.unstubAllGlobals();
+    const pdfTab = fakePdfTab();
+    try {
+      const { user } = renderApp(pagePath(2));
+      await user.click(await screen.findByRole('button', { name: 'Open this page as PDF' }));
+      await waitFor(() => expect(pdfTab.tab.location.href).toBe('blob:pdf'));
+      expect(Object.fromEntries(exportUrl!.searchParams)).toEqual({ bookId: book.id, pageIndex: '2', layout: 'pages' });
+    } finally {
+      pdfTab.restore();
+    }
   });
 
-  it('says why a page export failed', async () => {
+  it('says why a page export failed, and closes the tab it opened', async () => {
     serveBook();
     server.use(
       http.get('/api/exports/notes.pdf', () =>
         HttpResponse.json({ statusCode: 429, message: 'Too many exports, try again in a minute' }, { status: 429 }),
       ),
     );
-    const { user } = renderApp(pagePath(1));
-    await user.click(await screen.findByRole('button', { name: 'Export this page as PDF' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too many exports');
+    const pdfTab = fakePdfTab();
+    try {
+      const { user } = renderApp(pagePath(1));
+      await user.click(await screen.findByRole('button', { name: 'Open this page as PDF' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Too many exports');
+      expect(pdfTab.tab.close).toHaveBeenCalled();
+    } finally {
+      pdfTab.restore();
+    }
   });
 
   it('turns pages with the arrow keys, right to left', async () => {
     serveBook([]);
     const { user, router } = renderApp(pagePath(2));
     await screen.findByTestId('matn');
-    await user.keyboard('{ArrowLeft}');
-    await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(3)));
-    await user.keyboard('{ArrowLeft}');
-    expect(router.state.location.pathname).toBe(pagePath(3));
     await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(3)));
+    await user.keyboard('{ArrowRight}');
+    expect(router.state.location.pathname).toBe(pagePath(3));
+    await user.keyboard('{ArrowLeft}');
     await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(2)));
   });
 

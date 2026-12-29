@@ -16,6 +16,7 @@ const record = (id: string, bookId: string, pageIndex: number): ExportAnnotation
   endOffset: 1,
   body: null,
   inkPath: null,
+  inReview: false,
   quote: 'p',
   createdAt: new Date(),
   updatedAt: new Date(),

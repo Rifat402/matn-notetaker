@@ -1,5 +1,5 @@
 import type { FolderDto, ShelfEntryDto } from '@matn/contracts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { Menu } from '../../shared/ui/Menu';
 import { useMenuState } from '../../shared/ui/useMenuState';
@@ -11,11 +11,12 @@ import { FolderTile } from './FolderTile';
 import { useFolders, useShelf } from './hooks';
 import { ImportDialog } from './ImportDialog';
 import { descendantIds, folderPath, pathLabel } from './lib/folderTree';
+import { entryMatches, folderMatches, searchWords, SHELF_SORTS, sortEntries, sortFolders, type ShelfSort } from './lib/shelfSearch';
 import styles from './LibraryPage.module.css';
 import { useShelfDropTarget } from './shelfDnd';
 import { ShelfDragAndDrop } from './ShelfDragAndDrop';
 import { SHELF_ROOT_NAME, useShelfCommands, type ShelfCommands } from './useShelfCommands';
-import { useShelfView, type ShelfView } from './useShelfView';
+import { useShelfSort, useShelfView, type ShelfView } from './useShelfView';
 
 /**
  * The shelf as a file manager: folders hold books and other folders, and
@@ -26,7 +27,8 @@ export function LibraryPage() {
   const shelf = useShelf();
   const folders = useFolders();
   const [importing, setImporting] = useState(false);
-  const [requestedView, setView] = useShelfView();
+  const { view: requestedView, setView, query, setQuery } = useShelfView();
+  const [sort, setSort] = useShelfSort();
 
   const folderList = useMemo(() => folders.data ?? [], [folders.data]);
   const entries = useMemo(() => shelf.data ?? [], [shelf.data]);
@@ -37,17 +39,26 @@ export function LibraryPage() {
   const commands = useShelfCommands({ entries, folders: folderList, view, setView });
 
   const here = view.kind === 'folder' ? view.id : null;
-  const tiles = view.kind === 'all' ? [] : folderList.filter((folder) => folder.parentId === here);
-  const books = view.kind === 'all' ? entries : entries.filter((entry) => entry.folderId === here);
+  // A search looks through the whole shelf, whichever folder is open.
+  const words = searchWords(query);
+  const searching = words.length > 0;
+  const tiles = sortFolders(
+    searching ? folderList.filter((folder) => folderMatches(folder, words)) : view.kind === 'all' ? [] : folderList.filter((folder) => folder.parentId === here),
+  );
+  const books = sortEntries(
+    searching ? entries.filter((entry) => entryMatches(entry, folderList, words)) : view.kind === 'all' ? entries : entries.filter((entry) => entry.folderId === here),
+    sort,
+  );
+  const showLocations = searching || view.kind === 'all';
   const isEmpty = shelf.data?.length === 0 && folderList.length === 0;
 
   return (
     <main className={styles.page}>
-      {current && <Breadcrumbs folders={folderList} current={current} onSelect={setView} />}
+      {current && !searching && <Breadcrumbs folders={folderList} current={current} onSelect={setView} />}
       <header className={styles.header}>
         <div className={styles.title}>
-          <h1 dir="auto">{view.kind === 'all' ? 'All books' : (current?.name ?? SHELF_ROOT_NAME)}</h1>
-          {current && <CurrentFolderMenu folder={current} commands={commands} />}
+          <h1 dir="auto">{searching ? 'Search your shelf' : view.kind === 'all' ? 'All books' : (current?.name ?? SHELF_ROOT_NAME)}</h1>
+          {current && !searching && <CurrentFolderMenu folder={current} commands={commands} />}
         </div>
         <div className={styles.headerActions}>
           {!isEmpty && (
@@ -55,11 +66,23 @@ export function LibraryPage() {
               + New folder
             </Button>
           )}
+          <Button variant="ghost" busy={commands.creatingNotebook} onClick={() => void commands.newNotebook(current ?? null)}>
+            + New notebook
+          </Button>
           <Button variant="primary" onClick={() => setImporting(true)}>
             + Add a matn
           </Button>
         </div>
       </header>
+      {!isEmpty && shelf.data && <ShelfToolbar query={query} onQuery={setQuery} sort={sort} onSort={setSort} />}
+      {searching && (
+        <p className={styles.searchSummary} role="status">
+          {searchSummary(tiles.length, books.length, query)}{' '}
+          <button type="button" onClick={() => setQuery('')}>
+            Clear search
+          </button>
+        </p>
+      )}
       {shelf.isPending && <Spinner />}
       {shelf.isError && <ErrorMessage error={shelf.error} />}
       {commands.problem && (
@@ -105,20 +128,20 @@ export function LibraryPage() {
                     <BookCard
                       key={entry.id}
                       entry={entry}
-                      location={view.kind === 'all' ? locationOf(entry, folderList) : undefined}
+                      location={showLocations ? locationOf(entry, folderList) : undefined}
                       commands={commands}
                     />
                   ))}
                 </section>
               )}
-              {tiles.length === 0 && books.length === 0 && (
+              {tiles.length === 0 && books.length === 0 && !searching && (
                 <p className={styles.emptyFolder}>
                   {view.kind === 'folder'
                     ? 'This folder is empty. Drag books or folders onto it, or use a book’s ⋯ menu to move or copy it here.'
                     : 'No books here yet.'}
                 </p>
               )}
-              {folderList.length > 0 && view.kind !== 'all' && (
+              {folderList.length > 0 && view.kind !== 'all' && !searching && (
                 <p className={styles.hint}>Drag books and folders onto a folder to move them. Hold Ctrl or Alt while dropping to copy a book.</p>
               )}
             </div>
@@ -132,6 +155,62 @@ export function LibraryPage() {
       />
     </main>
   );
+}
+
+/** Search the whole shelf, and choose how books are ordered. "/" jumps to the search box. */
+function ShelfToolbar({ query, onQuery, sort, onSort }: { query: string; onQuery: (q: string) => void; sort: ShelfSort; onSort: (s: ShelfSort) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <div className={styles.toolbar}>
+      <input
+        ref={inputRef}
+        type="search"
+        className={styles.search}
+        aria-label="Search your shelf"
+        placeholder="Search titles, authors and folders…  ( / )"
+        dir="auto"
+        value={query}
+        onChange={(event) => onQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && query) {
+            event.preventDefault();
+            onQuery('');
+          }
+        }}
+      />
+      <label className={styles.sort}>
+        Sort books by
+        <select value={sort} onChange={(event) => onSort(event.target.value as ShelfSort)}>
+          {SHELF_SORTS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function searchSummary(folders: number, books: number, query: string): string {
+  const quoted = `“${query.trim()}”`;
+  if (folders === 0 && books === 0) return `Nothing on your shelf matches ${quoted}.`;
+  const parts = [books > 0 && `${books} ${books === 1 ? 'book' : 'books'}`, folders > 0 && `${folders} ${folders === 1 ? 'folder' : 'folders'}`].filter(Boolean);
+  return `${parts.join(' and ')} ${books + folders === 1 ? 'matches' : 'match'} ${quoted}.`;
 }
 
 function CurrentFolderMenu({ folder, commands }: { folder: FolderDto; commands: ShelfCommands }) {

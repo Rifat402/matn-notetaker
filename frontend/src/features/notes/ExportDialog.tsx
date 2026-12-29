@@ -39,8 +39,8 @@ export function ExportDialog({ open, onClose, bookId, tagId, scopeLabel }: Expor
         ))}
       </fieldset>
       {exportNotes.isError && <ErrorMessage error={exportNotes.error} />}
-      <Button variant="primary" busy={exportNotes.isPending} onClick={() => exportNotes.mutate({ bookId, tagId, layout }, { onSuccess: onClose })}>
-        {exportNotes.isPending ? 'Preparing PDF…' : 'Download PDF'}
+      <Button variant="primary" busy={exportNotes.isPending} onClick={() => exportNotes.run({ bookId, tagId, layout }, onClose)}>
+        {exportNotes.isPending ? 'Preparing PDF…' : 'Open PDF'}
       </Button>
     </Dialog>
   );

@@ -141,6 +141,13 @@ describe('renderNotesDocument', () => {
     expect(html).toContain('<strong>مهم</strong> <em>جدا</em> <u>هنا</u> &lt;b&gt;');
   });
 
+  it('prints a note’s links into the library as their words', () => {
+    const body = 'انظر [الشرح، صفحة 3](/books/11111111-1111-4111-8111-111111111111/pages/3)';
+    const html = renderNotesDocument(documentWith([annotation({ kind: 'note', body, startOffset: 0, endOffset: 3 })]));
+    expect(html).toContain('انظر الشرح، صفحة 3');
+    expect(html).not.toContain('/books/');
+  });
+
   it('escapes user text', () => {
     const html = renderNotesDocument(
       documentWith([annotation({ body: '<script>alert(1)</script>', kind: 'note' })]),

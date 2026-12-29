@@ -1,6 +1,7 @@
 import { ANNOTATION_COLORS, ANNOTATION_PALETTE, type AnnotationDto, type UpdateAnnotationInput } from '@matn/contracts';
 import { useState, type Ref } from 'react';
 import { FormattedText } from '../../../shared/ui/FormattedText';
+import { ReviseToggle } from '../../review/ReviseToggle';
 import { TagPicker } from '../../tags/TagPicker';
 import { isPending } from '../hooks/useAnnotationMutations';
 import styles from './NoteCard.module.css';
@@ -60,6 +61,7 @@ export function NoteCard({ annotation, quote, active, top, onActivate, onChange,
           onChange={setDraft}
           onDone={save}
           disabled={saving}
+          place={{ bookId: annotation.bookId, pageIndex: annotation.pageIndex }}
           // A new note, or one the student just clicked into, is ready for typing.
           autoFocus={editing || (active && !annotation.body)}
         />
@@ -71,7 +73,8 @@ export function NoteCard({ annotation, quote, active, top, onActivate, onChange,
           tabIndex={0}
           title="Edit note"
           dir="auto"
-          onFocus={() => setEditing(true)}
+          // Tabbing onto a link inside the note follows the link rather than opening the editor.
+          onFocus={(event) => event.target === event.currentTarget && setEditing(true)}
           onClick={() => setEditing(true)}
         >
           <FormattedText text={draft} />
@@ -95,6 +98,7 @@ export function NoteCard({ annotation, quote, active, top, onActivate, onChange,
                 />
               ))}
             </div>
+            <ReviseToggle annotation={annotation} />
             <button type="button" className={styles.delete} onClick={onDelete}>
               Delete
             </button>

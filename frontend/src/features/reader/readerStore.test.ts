@@ -1,7 +1,7 @@
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, useReaderStore } from './readerStore';
 
 describe('useReaderStore', () => {
-  beforeEach(() => useReaderStore.setState({ tool: 'select', color: 'yellow', fontScale: 1, activeAnnotationId: null, tocOpen: false }));
+  beforeEach(() => useReaderStore.setState({ tool: 'select', color: 'yellow', fontScale: 1, activeAnnotationId: null, panel: null }));
 
   it('switches tools and colours', () => {
     useReaderStore.getState().setTool('pen');
@@ -21,5 +21,18 @@ describe('useReaderStore', () => {
     useReaderStore.getState().setActiveAnnotation('a1');
     const saved = JSON.parse(localStorage.getItem('matn-reader-preferences')!);
     expect(saved.state).toEqual({ tool: 'select', color: 'green', fontScale: 1 });
+  });
+});
+
+describe('the side panel', () => {
+  it('shows one panel at a time, and a second press closes it', () => {
+    useReaderStore.setState({ panel: null });
+    const { togglePanel } = useReaderStore.getState();
+    togglePanel('contents');
+    expect(useReaderStore.getState().panel).toBe('contents');
+    togglePanel('search');
+    expect(useReaderStore.getState().panel).toBe('search');
+    togglePanel('search');
+    expect(useReaderStore.getState().panel).toBeNull();
   });
 });

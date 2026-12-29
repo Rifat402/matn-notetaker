@@ -17,6 +17,30 @@ al-Maktaba al-Shamela (or paste one in), then mark it up the way you would a pri
 - **Folders, like a file manager**: nest folders, drag books and folders onto a folder to move them,
   hold Ctrl or Alt while dropping to keep a book in two places (each item's ⋯ menu, or a right-click,
   does the same without dragging)
+- **Books made from pages**: for a work printed inside a larger one, a book's ⋯ menu makes a new
+  book of your own from a range of its pages (both ends included), with its own title, the same
+  author, and the part of the contents that falls in those pages
+- **Notebooks**: notes of your own that belong to no book, written in Markdown with a live
+  preview beside them. They sit on the shelf like books: create one in any folder, then drag,
+  move or copy it like a book. Notebooks have the same bold, italic and underline as notes, and
+  the same `\` commands for quoting ayat and ahadith. They save themselves as you type, and export
+  to PDF in Amiri or download as `.md`
+- **Search inside a book** (⌕ Search, or `Ctrl+F` in the reader), with or without harakat: matches
+  are listed by page with their surroundings and lit up on the page, and `Enter`/`Shift+Enter` step
+  through them. For a book still being fetched from shamela.ws, only the pages fetched so far are searched,
+  and the panel says how many those are
+- **Shelf search and sorting**: `/` jumps to the search box, which looks through the whole shelf by
+  title, author or folder; sort books by date added, last read or title
+- **Links between your notes and your books**: in a note or notebook, `\link.زاد:112` links to a
+  page of a book on your shelf, `\page.112` to a page of the book you're in. Links open in the app
+- **Revision cards**: turn any highlight or note into a card (＋ Revise on the note, or "Revise these"
+  in the notes index for everything a search matches). Review shows the passage hidden in its
+  surroundings, you recall it, reveal it (`Space`) and say how well you knew it (`1`–`4`); cards you
+  know come back later and later, cards you forgot come back in the same sitting. The header shows
+  how many are due
+- **Your data**: download everything you've made as one file, and restore it into this account or
+  another server. Restoring shows first what it would add, then adds only what's missing, so the same
+  file can be restored twice safely. Books from Shamela are saved as references and fetched again
 - A bookmark ribbon: every book reopens at the page you left it on
 
 ## Running it
@@ -78,6 +102,9 @@ Keep the app on your home network. To reach it from outside, use a VPN such as T
 WireGuard rather than forwarding a port: the app has open sign-up and serves plain HTTP.
 
 ### Backups
+
+Each student can download their own work from **Your data** (top right) and restore it there.
+That is the backup to suggest to students; the dumps below are for whoever runs the server.
 
 The `backup` service writes a `pg_dump` of the whole database to `BACKUP_DIR` (default
 `./backups`) when the stack starts and then every `BACKUP_INTERVAL_HOURS` (24), and deletes
@@ -178,12 +205,13 @@ e2e                  Playwright tests and a local Shamela stand-in
 Every request body and query is a Zod schema in `@matn/contracts`. The backend validates with it
 (`StandardSchemaValidationPipe`) and the frontend types its forms and API calls with it, so the two
 can't drift. Logic both sides need lives there once: splitting text into marked segments (reader
-and PDF), Arabic search normalization (client and SQL), Shamela link parsing, manual page splitting.
+and PDF), Arabic search normalization (client and SQL), Shamela link parsing, manual page splitting, and notebook Markdown (`markdown-it`, raw HTML
+off), so a notebook's preview and its PDF come from the same renderer.
 
 ### Backend
 
-One Nest module per feature: `auth`, `books`, `shelf`, `imports`, `annotations`, `tags`,
-`exports`, `shamela`, `health`. Controllers only map HTTP; services hold the rules (ownership,
+One Nest module per feature: `auth`, `books`, `shelf`, `folders`, `imports`, `annotations`,
+`tags`, `notebooks`, `exports`, `sources`, `review`, `backup`, `shamela`, `health`. Controllers only map HTTP; services hold the rules (ownership,
 lazy page fetching); repositories own the SQL. External systems sit behind ports — `ShamelaGateway`
 (shamela.ws HTML, or the local library reader, chosen by `SHAMELA_SOURCE`), `ShamelaCatalog`
 (search of a local library) and `PdfRenderer` (headless Chromium with JavaScript and network
@@ -212,15 +240,17 @@ PostgreSQL, in third normal form. Each fact is stored once:
 | ----------------- | --------------------------------------------- | ------------------------- |
 | `users`           | Accounts                                      | `id`; `email` unique      |
 | `authors`         | Authors, shared between books                 | `id`; Shamela id unique   |
-| `books`           | Book metadata, from Shamela or pasted         | `id`; Shamela id unique   |
+| `books`           | Book metadata, from Shamela, pasted, made from another book's pages (`source_book_id`, `source_first_page`), or a notebook | `id`; Shamela id unique |
 | `book_pages`      | Page text and footnotes, fetched once         | `id`; (`book_id`, `page_index`) unique |
 | `toc_entries`     | Table of contents, a self-referencing tree    | `id`                      |
 | `folders`         | A user's folders, nested through `parent_id`  | `id`; (`user_id`, `parent_id`, lower(`name`)) unique |
 | `shelf_entries`   | Which book sits in which of a user's folders (or none) | `id`; (`user_id`, `book_id`, `folder_id`) unique |
-| `reading_positions` | The page a user left each book on           | (`user_id`, `book_id`)    |
+| `reading_positions` | The page a user left each book on, and when (`read_at`) | (`user_id`, `book_id`)    |
 | `annotations`     | Highlights, underlines, notes and drawings     | `id`                      |
 | `tags`            | A user's tags                                 | `id`; (`user_id`, lower(`name`)) unique |
+| `notebooks`       | A notebook's Markdown text; the notebook itself is a row of `books` | `book_id`          |
 | `annotation_tags` | Which tags are on which annotation            | (`annotation_id`, `tag_id`) |
+| `review_cards`    | A highlight or note being revised, with its schedule | `annotation_id`           |
 | `quran_ayat`      | The Quran, one row per ayah (read only)       | (`surah`, `ayah`)         |
 | `hadiths`         | The six books, one row per numbered narration (read only) | (`collection`, `label`) |
 | `source_datasets` | Which version of each source file is loaded   | `name`                    |
@@ -250,11 +280,12 @@ State lives in four places, each for one kind of data:
 | Transient UI              | Component state             | Open dialogs, note drafts, a stroke in progress |
 
 Query keys come from one factory. Marking the page is optimistic: a mark appears at once and rolls
-back if the server refuses it. Features are folders (`auth`, `library`, `reader`, `notes`, `tags`, `sources`)
+back if the server refuses it. Features are folders (`auth`, `library`, `reader`, `notes`, `notebooks`, `tags`, `sources`, `review`, `backup`)
 with their own API calls, hooks and components; `shared/` holds the HTTP client and UI primitives.
 
-Reader shortcuts: `←`/`→` turn the page, `V` select, `H` highlighter, `U` underline, `N` note,
-`P` pen, `E` eraser, `Esc` back to select.
+Reader shortcuts: `→` next page, `←` previous page, `V` select, `H` highlighter, `U` underline, `N` note,
+`P` pen, `E` eraser, `Ctrl+F` search the book, `Esc` back to select. On the shelf, `/` searches.
+In a review sitting, `Space` or `Enter` shows the passage and `1`–`4` answer.
 
 ## Development
 

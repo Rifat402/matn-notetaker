@@ -10,9 +10,9 @@ test.describe('Reading and annotating a matn', () => {
     await expect(page.getByTestId('matn')).toContainText('الكَلَامُ هُوَ اللَّفْظُ');
     await expect(page.getByText('(١) أي: بالقصد.')).toBeVisible();
 
-    await page.keyboard.press('ArrowLeft');
-    await expect(page).toHaveURL(/\/pages\/3$/);
     await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/pages\/3$/);
+    await page.keyboard.press('ArrowLeft');
     await expect(page).toHaveURL(/\/pages\/2$/);
 
     await page.getByRole('button', { name: '☰ Contents' }).click();

@@ -151,6 +151,64 @@ describe('The shelf', () => {
       expect(within(screen.getByRole('article', { name: 'الموطأ' })).getByText(/My shelf/)).toBeInTheDocument();
     });
 
+    it('searches the whole shelf by title, author and folder, and opens a folder from the results', async () => {
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh, nahw, hanbali])),
+        http.get('/api/shelf', () =>
+          HttpResponse.json([{ ...shelfEntry, folderId: hanbali.id }, { ...shelfEntry, id: 'e2', book: otherBook, folderId: null }]),
+        ),
+      );
+      const { user, router } = renderApp(`/?folder=${nahw.id}`);
+      const search = await screen.findByRole('searchbox', { name: 'Search your shelf' });
+      // Both books are by ابن آجروم: hamza and harakat do not matter.
+      await user.type(search, 'اجروم');
+      expect(screen.getByRole('heading', { level: 1, name: 'Search your shelf' })).toBeInTheDocument();
+      expect(screen.getByText(/2 books match “اجروم”\./)).toBeInTheDocument();
+      expect(within(screen.getByRole('article', { name: book.title })).getByText(/الفقه › الحنبلي/)).toBeInTheDocument();
+      expect(within(screen.getByRole('article', { name: 'الموطأ' })).getByText(/My shelf/)).toBeInTheDocument();
+      await user.type(search, ' الموطا');
+      expect(screen.getByText(/1 book matches “اجروم الموطا”\./)).toBeInTheDocument();
+      expect(router.state.location.search).toContain('q=');
+
+      await user.clear(search);
+      await user.type(search, 'الفقه');
+      expect(screen.getByText(/1 book and 1 folder match “الفقه”\./)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Open folder الفقه' }));
+      expect(router.state.location.search).toBe(`?folder=${fiqh.id}`);
+      expect(screen.getByRole('searchbox', { name: 'Search your shelf' })).toHaveValue('');
+
+      await user.keyboard('/');
+      expect(screen.getByRole('searchbox', { name: 'Search your shelf' })).toHaveFocus();
+      await user.keyboard('غائب');
+      expect(screen.getByText(/Nothing on your shelf matches “غائب”\./)).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByText(/Nothing on your shelf matches/)).not.toBeInTheDocument();
+    });
+
+    it('sorts books by title, recently read or recently added, and remembers the choice', async () => {
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([])),
+        http.get('/api/shelf', () =>
+          HttpResponse.json([
+            { ...shelfEntry, addedAt: '2026-01-03T00:00:00Z', lastReadAt: null },
+            { ...shelfEntry, id: 'e2', book: otherBook, addedAt: '2026-01-01T00:00:00Z', lastReadAt: '2026-02-01T00:00:00Z' },
+          ]),
+        ),
+      );
+      const { user, unmount } = renderApp('/');
+      const titles = () => screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'));
+      await screen.findAllByRole('article');
+      expect(titles()).toEqual([book.title, 'الموطأ']);
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Sort books by' }), 'Recently read');
+      expect(titles()).toEqual(['الموطأ', book.title]);
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Sort books by' }), 'Title');
+      expect(titles()).toEqual(['الموطأ', book.title]);
+      unmount();
+      renderApp('/');
+      await screen.findAllByRole('article');
+      expect(screen.getByRole('combobox', { name: 'Sort books by' })).toHaveValue('title');
+    });
+
     it('moves a book into a folder from its menu', async () => {
       const { bodies, capture } = recordBodies();
       let folderId: string | null = null;
@@ -236,6 +294,87 @@ describe('The shelf', () => {
       await waitFor(() => expect(bodies).toEqual([{ reference: '11430', folderId: fiqh.id }]));
     });
 
+    it('makes a book from a run of pages, next to the copy it came from', async () => {
+      const { bodies, capture } = recordBodies();
+      const made = { ...book, id: '22222222-2222-4222-8222-222222222222', title: 'باب الكلام', source: 'manual', shamelaBookId: null, pageCount: 2 };
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh])),
+        http.get('/api/shelf', () => HttpResponse.json([{ ...shelfEntry, folderId: fiqh.id }])),
+        http.post('/api/imports/excerpt', async ({ request }) => {
+          await capture(request);
+          return HttpResponse.json(made, { status: 201 });
+        }),
+      );
+      const { user, router } = renderApp(`/?folder=${fiqh.id}`);
+      await user.click(await screen.findByRole('button', { name: `Actions for ${book.title}` }));
+      await user.click(screen.getByRole('menuitem', { name: 'Make a book from pages…' }));
+      const dialog = screen.getByRole('dialog', { name: 'Make a book from pages' });
+      expect(within(dialog).getByText(/stays the author/)).toHaveTextContent(book.authorName!);
+      const title = within(dialog).getByLabelText('Title');
+      expect(title).toHaveValue(book.title);
+      await user.clear(title);
+      await user.type(title, 'باب الكلام');
+      const first = within(dialog).getByLabelText('First page');
+      await user.clear(first);
+      await user.type(first, '2');
+      expect(within(dialog).getByText(/Both pages are included/)).toHaveTextContent('2 pages of 3');
+      await user.click(within(dialog).getByRole('button', { name: 'Make book' }));
+      await waitFor(() =>
+        expect(bodies).toEqual([{ sourceBookId: book.id, title: 'باب الكلام', firstPage: 2, lastPage: 3, folderId: fiqh.id }]),
+      );
+      await waitFor(() => expect(router.state.location.pathname).toBe(`/books/${made.id}/pages/1`));
+    });
+
+    it('creates a notebook in the folder the student is in, and opens it', async () => {
+      const { bodies, capture } = recordBodies();
+      const notebook = { id: '55555555-5555-4555-8555-555555555555', title: 'فوائد', body: '', createdAt: '2026-12-28T10:00:00Z', updatedAt: '2026-12-28T10:00:00Z' };
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh])),
+        http.get('/api/shelf', () => HttpResponse.json([])),
+        http.post('/api/notebooks', async ({ request }) => {
+          await capture(request);
+          return HttpResponse.json(notebook, { status: 201 });
+        }),
+        http.get(`/api/notebooks/${notebook.id}`, () => HttpResponse.json(notebook)),
+      );
+      const { user, router } = renderApp(`/?folder=${fiqh.id}`);
+      await user.click(await screen.findByRole('button', { name: '+ New notebook' }));
+      const dialog = screen.getByRole('dialog', { name: 'New notebook in "الفقه"' });
+      await user.type(within(dialog).getByLabelText('Title'), ' فوائد {Enter}');
+      await waitFor(() => expect(bodies).toEqual([{ title: 'فوائد', folderId: fiqh.id }]));
+      await waitFor(() => expect(router.state.location.pathname).toBe(`/notebooks/${notebook.id}`));
+      expect(await screen.findByRole('textbox', { name: 'Notebook title' })).toHaveValue('فوائد');
+    });
+
+    it('shows a notebook like a book that opens in its editor, and deletes it with its last place', async () => {
+      const notebookBook = { ...book, id: '66666666-6666-4666-8666-666666666666', title: 'دفتر الطهارة', authorName: null, source: 'notebook' as const, shamelaBookId: null, pageCount: 1 };
+      const entry = { ...shelfEntry, id: 'e9', book: notebookBook, lastPageIndex: 1, annotationCount: 0 };
+      let removed = false;
+      server.use(
+        http.get('/api/folders', () => HttpResponse.json([fiqh])),
+        http.get('/api/shelf', () => HttpResponse.json(removed ? [] : [entry])),
+        http.delete(`/api/shelf/entries/${entry.id}`, () => {
+          removed = true;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      const { user } = renderApp('/');
+      const card = await screen.findByRole('article', { name: notebookBook.title });
+      expect(within(card).getByRole('link', { name: notebookBook.title })).toHaveAttribute('href', `/notebooks/${notebookBook.id}`);
+      expect(card).toHaveTextContent('📓 Notebook');
+      expect(within(card).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(within(card).queryByRole('link', { name: 'Notes' })).not.toBeInTheDocument();
+
+      await user.click(within(card).getByRole('button', { name: `Actions for ${notebookBook.title}` }));
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Move to…', 'Copy to…', 'Remove…']);
+      await user.click(screen.getByRole('menuitem', { name: 'Remove…' }));
+      const dialog = screen.getByRole('dialog', { name: 'Delete notebook' });
+      expect(dialog).toHaveTextContent('deletes the notebook and everything written in it');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(screen.queryByRole('article', { name: notebookBook.title })).not.toBeInTheDocument());
+      expect(removed).toBe(true);
+    });
+
     it('creates a folder where the student is', async () => {
       const { bodies, capture } = recordBodies();
       let created = false;
@@ -310,7 +449,7 @@ describe('The shelf', () => {
       const items = screen.getAllByRole('menuitem');
       expect(items[0]).toHaveFocus();
       await user.keyboard('{ArrowUp}');
-      expect(items[2]).toHaveFocus();
+      expect(items.at(-1)).toHaveFocus();
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: `Actions for ${book.title}` })).toHaveFocus();

@@ -12,6 +12,7 @@ const annotation = (kind: AnnotationDto['kind'], color: AnnotationDto['color']):
   body: null,
   inkPath: null,
   tags: [],
+  inReview: false,
   createdAt: '',
   updatedAt: '',
 });

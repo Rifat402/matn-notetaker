@@ -50,9 +50,9 @@ describe('findSourceCommand', () => {
 
 describe('matchingCommands', () => {
   it('matches English and Arabic names', () => {
-    expect(matchingCommands('').map((c) => c.collection)).toHaveLength(7);
-    expect(matchingCommands('mu').map((c) => c.collection)).toEqual(['muslim']);
-    expect(matchingCommands('الب').map((c) => c.collection)).toEqual(['bukhari']);
-    expect(matchingCommands('قر').map((c) => c.collection)).toEqual(['quran']);
+    expect(matchingCommands('').map((c) => c.id)).toHaveLength(7);
+    expect(matchingCommands('mu').map((c) => c.id)).toEqual(['muslim']);
+    expect(matchingCommands('الب').map((c) => c.id)).toEqual(['bukhari']);
+    expect(matchingCommands('قر').map((c) => c.id)).toEqual(['quran']);
   });
 });

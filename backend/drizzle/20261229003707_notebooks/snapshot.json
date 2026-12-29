@@ -1,0 +1,199 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1baf9630-6ebc-4946-ba7c-fb828a1bf946",
+  "prevIds": [
+    "17aaa173-fd86-43ea-966b-4fbbf53fe3f1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "book_source"
+      ],
+      "writes": [
+        "s|enum|public.book_source"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "notebooks"
+      ],
+      "writes": [
+        "s|tbl|public.notebooks",
+        "n|tbl|public.notebooks",
+        "e|tbl|public.notebooks",
+        "n|rel|public.notebooks",
+        "n|type|public.notebooks",
+        "n|rel|public.notebooks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notebooks"
+      ],
+      "writes": [
+        "s|fk|public.notebooks.notebooks_book_id_books_id_fkey",
+        "n|fk|public.notebooks.notebooks_book_id_books_id_fkey",
+        "e|fk|public.notebooks.notebooks_book_id_books_id_fkey",
+        "n|con|public.notebooks.notebooks_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notebooks",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.notebooks.book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|ck|public.books.books_source_identity"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.source",
+        "n|col|public.books.shamela_book_id",
+        "n|col|public.books.owner_id",
+        "e|col|public.books.source",
+        "e|col|public.books.shamela_book_id",
+        "e|col|public.books.owner_id"
+      ],
+      "sqlHash": "740d807ee89459aa"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "notebooks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notebooks",
+        "name": "book_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notebooks",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notebooks",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notebooks",
+        "name": "notebooks_book_id_books_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "book_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "books",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notebooks",
+        "name": "notebooks_pkey",
+        "columns": [
+          "book_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"book_source\"]",
+      "set": {
+        "values": [
+          "shamela",
+          "manual",
+          "notebook"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"books\",\"books_source_identity\"]",
+      "set": {
+        "value": "(\"source\" = 'shamela' AND \"shamela_book_id\" IS NOT NULL AND \"owner_id\" IS NULL)\n       OR (\"source\" <> 'shamela' AND \"shamela_book_id\" IS NULL AND \"owner_id\" IS NOT NULL)"
+      }
+    }
+  ]
+}

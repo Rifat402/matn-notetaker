@@ -1,19 +1,31 @@
-import type { RangedAnnotationKind } from '@matn/contracts';
-import { useCallback, useRef } from 'react';
+import { findMatches, type BookPageDto, type RangedAnnotationKind } from '@matn/contracts';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { ErrorMessage, Spinner } from '../../shared/ui/StatusMessage';
+import { useShelf } from '../library/hooks';
 import { MarginNotes } from './components/MarginNotes';
-import { PaperPage } from './components/PaperPage';
+import { PaperPage, type PageFinds } from './components/PaperPage';
 import { ReaderTopBar } from './components/ReaderTopBar';
+import { SearchPanel } from './components/SearchPanel';
 import { TocDrawer } from './components/TocDrawer';
 import { Toolbar } from './components/Toolbar';
 import { useCreateAnnotation, useDeleteAnnotation, useUpdateAnnotation } from './hooks/useAnnotationMutations';
 import { useBook, useBookPage, usePageAnnotations, usePrefetchPage } from './hooks/useBookQueries';
+import { useBookSearch, type BookSearch } from './hooks/useBookSearch';
 import { useReaderShortcuts } from './hooks/useReaderShortcuts';
 import { useReadingPosition } from './hooks/useReadingPosition';
 import type { TextOffsets } from './lib/selection';
 import { useReaderStore } from './readerStore';
 import styles from './ReaderPage.module.css';
+
+/** Opens a book at its bookmark: the page last read, or the first page of one never opened. */
+export function BookBookmark() {
+  const bookId = useParams().bookId!;
+  const shelf = useShelf();
+  if (shelf.isPending) return <Spinner label="Opening the book…" />;
+  const entry = shelf.data?.find((candidate) => candidate.book.id === bookId);
+  return <Navigate to={`/books/${bookId}/pages/${entry?.lastPageIndex ?? 1}`} replace />;
+}
 
 export function ReaderPage() {
   const params = useParams();
@@ -28,8 +40,9 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
   const book = useBook(bookId);
   const page = useBookPage(bookId, pageIndex);
   const annotations = usePageAnnotations(bookId, pageIndex);
-  const { tool, color, fontScale, tocOpen, activeAnnotationId, setActiveAnnotation, closeToc } = useReaderStore();
+  const { tool, color, fontScale, panel, activeAnnotationId, setActiveAnnotation, closePanel, openPanel } = useReaderStore();
   const paperRef = useRef<HTMLElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const pageRef = { bookId, pageIndex };
   const create = useCreateAnnotation(pageRef);
   const update = useUpdateAnnotation(pageRef);
@@ -45,7 +58,16 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
     [bookId, pageCount, navigate, setActiveAnnotation],
   );
 
+  const search = useBookSearch(bookId, goTo);
+  const searching = panel === 'search';
+  const found = usePageFinds(searching ? search : null, page.data);
+
   useReaderShortcuts({ onNextPage: () => goTo(pageIndex + 1), onPreviousPage: () => goTo(pageIndex - 1) });
+  useFindShortcut(() => {
+    openPanel('search');
+    // Already open: put the caret back in the box, with its words selected to type over.
+    requestAnimationFrame(() => searchInputRef.current?.select());
+  });
   useReadingPosition(bookId, pageIndex);
   usePrefetchPage(bookId, page.isSuccess && pageIndex < pageCount ? pageIndex + 1 : null);
 
@@ -65,9 +87,10 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
   return (
     <div className={styles.reader}>
       <ReaderTopBar book={book.data} pageIndex={pageIndex} onGoTo={goTo} />
-      <div className={`${styles.desk} ${tocOpen ? styles.withToc : ''}`}>
+      <div className={`${styles.desk} ${panel ? styles.withPanel : ''}`}>
         <div className={styles.tools}>
-          {tocOpen ? <TocDrawer book={book.data} currentPage={pageIndex} onNavigate={closeToc} /> : null}
+          {panel === 'contents' && <TocDrawer book={book.data} currentPage={pageIndex} onNavigate={closePanel} />}
+          {searching && <SearchPanel search={search} currentPage={pageIndex} inputRef={searchInputRef} onClose={closePanel} />}
           <Toolbar />
         </div>
         <main className={styles.spread}>
@@ -94,6 +117,7 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
                 fontScale={fontScale}
                 activeId={activeAnnotationId}
                 paperRef={paperRef}
+                found={found}
                 onMark={mark}
                 onStroke={(inkPath) => create.mutate({ kind: 'ink', color, inkPath })}
                 onSelectAnnotation={setActiveAnnotation}
@@ -105,4 +129,35 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
       </div>
     </div>
   );
+}
+
+/** Ctrl+F (⌘F) searches the book rather than only the page on screen. */
+function useFindShortcut(onFind: () => void) {
+  const latest = useRef(onFind);
+  useEffect(() => {
+    latest.current = onFind;
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        latest.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+}
+
+/** The open search's matches on the page shown, found the same way the server found them. */
+function usePageFinds(search: BookSearch | null, page: BookPageDto | undefined): PageFinds | undefined {
+  const query = search?.searchable ? search.query : '';
+  const activeHit = search?.activeHit ?? null;
+  const body = useMemo(() => (page && query ? findMatches(page.body, query) : []), [page, query]);
+  const footnotes = useMemo(() => (page?.footnotes && query ? findMatches(page.footnotes, query) : []), [page, query]);
+  return useMemo(() => {
+    if (!page || !query) return undefined;
+    const active = activeHit && activeHit.pageIndex === page.pageIndex ? { part: activeHit.part, ordinal: activeHit.ordinal } : null;
+    return { body, footnotes, active };
+  }, [page, query, body, footnotes, activeHit]);
 }

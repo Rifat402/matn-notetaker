@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { queryKeys, type NotesFilters } from '../../shared/api/queryKeys';
-import { downloadBlob } from '../../shared/lib/downloadBlob';
+import { usePdfExport } from '../../shared/lib/usePdfExport';
 import { downloadNotesPdf, fetchNotes, type ExportOptions } from './api';
 
 export function useNotesIndex(filters: NotesFilters) {
@@ -12,12 +12,10 @@ export function useNotesIndex(filters: NotesFilters) {
   });
 }
 
+/** Opens the notes as a PDF in a new tab. */
 export function useExportNotes() {
-  return useMutation({
-    mutationFn: downloadNotesPdf,
-    onSuccess: (pdf: Blob, options: ExportOptions) => {
-      const date = new Date().toISOString().slice(0, 10);
-      downloadBlob(pdf, `matn-notes-${options.layout}-${date}.pdf`);
-    },
+  return usePdfExport({
+    fetchPdf: (options: ExportOptions) => downloadNotesPdf(options),
+    fileName: (options) => `matn-notes-${options.layout}-${new Date().toISOString().slice(0, 10)}.pdf`,
   });
 }

@@ -7,6 +7,7 @@ import {
   fetchFolders,
   fetchShelf,
   importFromShamela,
+  createExcerpt,
   importManual,
   addShelfEntry,
   moveShelfEntry,
@@ -16,8 +17,9 @@ import {
   updateReadingPosition,
 } from './api';
 
-export function useShelf() {
-  return useQuery({ queryKey: queryKeys.shelf, queryFn: fetchShelf });
+/** The student's shelf; `enabled: false` reads only what is cached, without asking the server. */
+export function useShelf({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: queryKeys.shelf, queryFn: fetchShelf, enabled });
 }
 
 function useShelfMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
@@ -46,6 +48,7 @@ export function useShamelaLibrary(query: string, enabled: boolean) {
   });
 }
 export const useImportManual = () => useShelfMutation(importManual);
+export const useCreateExcerpt = () => useShelfMutation(createExcerpt);
 
 /** Takes one copy off the shelf at once, putting it back if the server refuses. */
 export function useRemoveShelfEntry() {

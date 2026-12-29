@@ -9,6 +9,9 @@ import { ExportsModule } from './exports/exports.module.js';
 import { FoldersModule } from './folders/folders.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ImportsModule } from './imports/imports.module.js';
+import { BackupModule } from './backup/backup.module.js';
+import { NotebooksModule } from './notebooks/notebooks.module.js';
+import { ReviewModule } from './review/review.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { ShelfModule } from './shelf/shelf.module.js';
 import { SourcesModule } from './sources/sources.module.js';
@@ -28,6 +31,9 @@ import { TagsModule } from './tags/tags.module.js';
     FoldersModule,
     TagsModule,
     AnnotationsModule,
+    NotebooksModule,
+    ReviewModule,
+    BackupModule,
     ExportsModule,
     SourcesModule,
   ],

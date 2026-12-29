@@ -11,6 +11,7 @@ export function useSessionAs(current: UserDto | null = user) {
     ),
     http.get('/api/tags', () => HttpResponse.json([])),
     http.get('/api/folders', () => HttpResponse.json([])),
+    http.get('/api/review/summary', () => HttpResponse.json({ due: 0, total: 0, nextDueAt: null })),
   );
 }
 

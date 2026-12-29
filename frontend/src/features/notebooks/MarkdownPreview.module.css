@@ -1,0 +1,76 @@
+.preview {
+  min-height: 60vh;
+  padding: 0.9rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow-wrap: break-word;
+}
+
+.content {
+  font-family: 'Amiri', var(--font-ui);
+  font-size: 1.1rem;
+  line-height: 1.85;
+}
+
+.content :global(h1),
+.content :global(h2),
+.content :global(h3) {
+  line-height: 1.4;
+  margin: 1rem 0 0.4rem;
+}
+
+.content :global(h2) {
+  border-bottom: 1px dotted var(--line);
+}
+
+.content :global(p) {
+  margin: 0 0 0.7rem;
+}
+
+.content :global(blockquote) {
+  margin: 0 0 0.7rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+  color: var(--ink-soft);
+}
+
+.content :global(ul),
+.content :global(ol) {
+  padding-inline-start: 1.6rem;
+}
+
+.content :global(code) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  background: var(--paper-edge);
+  padding: 0 0.25rem;
+  border-radius: 3px;
+}
+
+.content :global(pre) {
+  background: var(--paper-edge);
+  padding: 0.6rem;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.content :global(table) {
+  border-collapse: collapse;
+}
+
+.content :global(th),
+.content :global(td) {
+  border: 1px solid var(--line);
+  padding: 0.2rem 0.5rem;
+}
+
+.content :global(u) {
+  text-underline-offset: 4px;
+}
+
+.empty {
+  color: var(--ink-soft);
+  font-style: italic;
+}

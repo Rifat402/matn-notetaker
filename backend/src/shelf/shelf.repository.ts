@@ -23,6 +23,7 @@ export class ShelfRepository {
         book: bookColumns,
         folderId: shelfEntries.folderId,
         lastPageIndex: sql<number>`coalesce(${readingPositions.lastPageIndex}, 1)`,
+        lastReadAt: readingPositions.readAt,
         addedAt: shelfEntries.addedAt,
         annotationCount,
       })
@@ -35,7 +36,7 @@ export class ShelfRepository {
       )
       .where(eq(shelfEntries.userId, userId))
       .orderBy(desc(shelfEntries.addedAt), desc(shelfEntries.id));
-    return rows.map((row) => ({ ...row, addedAt: row.addedAt.toISOString() }));
+    return rows.map((row) => ({ ...row, addedAt: row.addedAt.toISOString(), lastReadAt: row.lastReadAt?.toISOString() ?? null }));
   }
 
   /** Puts the book on the shelf, outside any folder, unless it already has a place there. */
@@ -77,13 +78,31 @@ export class ShelfRepository {
     }
   }
 
-  /** Whether the user had the entry. Other places of the same book stay. */
-  async removeEntry(userId: string, entryId: string): Promise<boolean> {
-    const removed = await this.db
+  /** The book whose place it was, or null when the user had no such entry. Other places of the book stay. */
+  async removeEntry(userId: string, entryId: string): Promise<string | null> {
+    const [removed] = await this.db
       .delete(shelfEntries)
       .where(and(eq(shelfEntries.id, entryId), eq(shelfEntries.userId, userId)))
-      .returning({ id: shelfEntries.id });
-    return removed.length > 0;
+      .returning({ bookId: shelfEntries.bookId });
+    return removed?.bookId ?? null;
+  }
+
+  /**
+   * Deletes the user's notebook once it has no place left on their shelf: a
+   * notebook exists only on the shelf, so with no place it could never be
+   * found again. Books stay, ready to be imported again.
+   */
+  async deleteNotebookIfUnshelved(userId: string, bookId: string): Promise<void> {
+    await this.db
+      .delete(books)
+      .where(
+        and(
+          eq(books.id, bookId),
+          eq(books.ownerId, userId),
+          eq(books.source, 'notebook'),
+          sql`NOT EXISTS (SELECT 1 FROM ${shelfEntries} WHERE ${shelfEntries.bookId} = ${bookId})`,
+        ),
+      );
   }
 
   /** Whether the book was on the shelf. Takes it out of every folder at once. */
@@ -108,7 +127,7 @@ export class ShelfRepository {
     await this.db
       .insert(readingPositions)
       .values({ userId, bookId, lastPageIndex })
-      .onConflictDoUpdate({ target: [readingPositions.userId, readingPositions.bookId], set: { lastPageIndex } });
+      .onConflictDoUpdate({ target: [readingPositions.userId, readingPositions.bookId], set: { lastPageIndex, readAt: sql`now()` } });
   }
 }
 

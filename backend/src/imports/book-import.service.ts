@@ -3,6 +3,7 @@ import {
   parseShamelaReference,
   splitManualPages,
   type BookDto,
+  type CreateExcerptInput,
   type ImportManualBookInput,
 } from '@matn/contracts';
 import { AuthorsRepository } from '../books/authors.repository.js';
@@ -33,11 +34,19 @@ export class BookImportService {
   async importFromShamela(userId: string, reference: string, folderId?: string | null): Promise<BookDto> {
     const shamelaBookId = parseShamelaReference(reference);
     if (shamelaBookId === null) throw new BadRequestException('Not a Shamela book reference');
+    return this.shelve(userId, await this.ensureShamelaBook(shamelaBookId), folderId);
+  }
+
+  /**
+   * The id of the Shamela book here, fetched from Shamela the first time it is
+   * asked for; on no one's shelf. Its details always come from Shamela itself.
+   */
+  async ensureShamelaBook(shamelaBookId: number): Promise<string> {
     const existing = await this.books.findByShamelaId(shamelaBookId);
     const bookId = existing?.id ?? (await this.createShamelaBook(shamelaBookId));
     // From a local library the rest of the book is copied in the background.
     this.copier.schedule(bookId, shamelaBookId);
-    return this.shelve(userId, bookId, folderId);
+    return bookId;
   }
 
   async importManual(userId: string, input: ImportManualBookInput): Promise<BookDto> {
@@ -48,6 +57,23 @@ export class BookImportService {
       title: input.title,
       authorName: input.authorName ?? null,
       pages,
+    });
+    return this.shelve(userId, bookId, input.folderId);
+  }
+
+  /** Makes the student a book of their own from a run of a book they can read. */
+  async createExcerpt(userId: string, input: CreateExcerptInput): Promise<BookDto> {
+    const source = await this.access.requireReadable(input.sourceBookId, userId);
+    if (source.source === 'notebook') throw new BadRequestException('A notebook has no pages to make a book from');
+    if (input.lastPage > source.pageCount) {
+      throw new BadRequestException(`That book has only ${source.pageCount} pages`);
+    }
+    const bookId = await this.books.createExcerpt({
+      ownerId: userId,
+      sourceBookId: source.id,
+      title: input.title,
+      firstPage: input.firstPage,
+      lastPage: input.lastPage,
     });
     return this.shelve(userId, bookId, input.folderId);
   }
