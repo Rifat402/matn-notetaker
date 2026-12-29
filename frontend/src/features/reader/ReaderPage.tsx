@@ -49,9 +49,20 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
   const remove = useDeleteAnnotation(pageRef);
   const pageCount = book.data?.pageCount ?? pageIndex;
 
+  /**
+   * The page shown, or the one the reader is already on its way to: a key pressed
+   * before the next page has rendered turns on from there, not from the page
+   * still on screen, so quick presses neither skip nor lose a page.
+   */
+  const headingTo = useRef(pageIndex);
+  useEffect(() => {
+    headingTo.current = pageIndex;
+  }, [pageIndex]);
+
   const goTo = useCallback(
     (target: number) => {
       if (target < 1 || target > pageCount) return;
+      headingTo.current = target;
       setActiveAnnotation(null);
       navigate(`/books/${bookId}/pages/${target}`);
     },
@@ -62,7 +73,7 @@ function Reader({ bookId, pageIndex }: { bookId: string; pageIndex: number }) {
   const searching = panel === 'search';
   const found = usePageFinds(searching ? search : null, page.data);
 
-  useReaderShortcuts({ onNextPage: () => goTo(pageIndex + 1), onPreviousPage: () => goTo(pageIndex - 1) });
+  useReaderShortcuts({ onNextPage: () => goTo(headingTo.current + 1), onPreviousPage: () => goTo(headingTo.current - 1) });
   useFindShortcut(() => {
     openPanel('search');
     // Already open: put the caret back in the box, with its words selected to type over.

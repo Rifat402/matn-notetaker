@@ -270,7 +270,19 @@ describe('The reader', () => {
     }
   });
 
-  it('turns pages with the arrow keys, right to left', async () => {
+  it('counts quick key presses from the page being opened, not the one still on screen', async () => {
+    serveBook([]);
+    const { router } = renderApp(pagePath(3));
+    await screen.findByTestId('matn');
+    // Both presses land before the reader re-renders: the second must go on from page 2.
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe(pagePath(1)));
+  });
+
+  it('turns pages with the arrow keys: right goes forward, left goes back', async () => {
     serveBook([]);
     const { user, router } = renderApp(pagePath(2));
     await screen.findByTestId('matn');
