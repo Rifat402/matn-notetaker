@@ -1,17 +1,28 @@
 import { errorMessage } from '../../shared/lib/errorMessage';
 import { formatReference } from './lib/citation';
 import { excerptAround } from './lib/excerpt';
-import { COMMANDS, type SourceCommand } from './lib/sourceCommand';
-import type { CommandPanelState, PanelOption } from './useCommandPanel';
+import { LINK_COMMANDS } from './lib/linkCommand';
+import { COMMANDS } from './lib/sourceCommand';
+import { isLinkCommand, type CommandPanelState, type PanelCommand, type PanelOption } from './useCommandPanel';
 import styles from './CommandPanel.module.css';
 
-/** The list under a note while a `\` command is typed: collections, then ayat or ahadith to insert. */
-export function CommandPanel({ state }: { state: CommandPanelState }) {
+interface CommandPanelProps {
+  state: CommandPanelState;
+  /**
+   * Where the panel's top goes, in px from the top of the text box's
+   * positioned parent: under the caret's line in a tall text box. Left out,
+   * the panel sits under the whole box.
+   */
+  top?: number;
+}
+
+/** The list under a note while a `\` command is typed: commands, then ayat, ahadith or links to insert. */
+export function CommandPanel({ state, top }: CommandPanelProps) {
   const { command, options, results, activeIndex } = state;
   if (!command) return null;
   const status = statusText(command, state);
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} style={top === undefined ? undefined : { top }}>
       {options.length > 0 && (
         <div role="listbox" id={state.listboxId} aria-label={listLabel(command)} className={styles.list}>
           {options.map((option, index) => (
@@ -36,7 +47,7 @@ export function CommandPanel({ state }: { state: CommandPanelState }) {
           {status}
         </p>
       )}
-      {results.error === null && command.kind !== 'collections' && command.collection === 'quran' && options.length > 0 && (
+      {results.error === null && !isLinkCommand(command) && command.kind !== 'collections' && command.collection === 'quran' && options.length > 0 && (
         <p className={styles.credit}>
           Quran text:{' '}
           <a href="https://tanzil.net" target="_blank" rel="noreferrer">
@@ -49,6 +60,16 @@ export function CommandPanel({ state }: { state: CommandPanelState }) {
 }
 
 function OptionContent({ option, query }: { option: PanelOption; query: string | undefined }) {
+  if (option.kind === 'link') {
+    return (
+      <>
+        <span className={styles.text} dir="auto">
+          ↪ {option.link.title}
+        </span>
+        <span className={styles.example}>{option.link.detail}</span>
+      </>
+    );
+  }
   if (option.kind === 'command') {
     return (
       <>
@@ -73,18 +94,26 @@ function OptionContent({ option, query }: { option: PanelOption; query: string |
 }
 
 function optionKey(option: PanelOption): string {
-  if (option.kind === 'command') return option.info.collection;
+  if (option.kind === 'command') return option.info.id;
+  if (option.kind === 'link') return option.link.key;
   return option.item.kind === 'ayah' ? `${option.item.surah}:${option.item.ayah}` : option.item.label;
 }
 
-function listLabel(command: SourceCommand): string {
-  return command.kind === 'collections' ? 'Sources' : command.collection === 'quran' ? 'Ayat' : 'Ahadith';
+function listLabel(command: PanelCommand): string {
+  if (isLinkCommand(command)) return 'Links';
+  return command.kind === 'collections' ? 'Commands' : command.collection === 'quran' ? 'Ayat' : 'Ahadith';
 }
 
 /** What to tell the student when there is no list, or the list needs explaining. */
-function statusText(command: SourceCommand, { options, results }: CommandPanelState): string | null {
+function statusText(command: PanelCommand, { options, results, links }: CommandPanelState): string | null {
   if (command.kind === 'collections') {
-    return options.length === 0 ? `No source by that name. Try ${COMMANDS.map((info) => info.command).join(', ')}.` : null;
+    const names = [...COMMANDS, ...LINK_COMMANDS].map((info) => info.command).join(', ');
+    return options.length === 0 ? `No command by that name. Try ${names}.` : null;
+  }
+  if (isLinkCommand(command)) {
+    if (links.isLoading) return 'Looking through your shelf…';
+    if (links.problem) return links.problem;
+    return command.kind === 'link' && command.page === null ? 'Add :page for a page, e.g. \\link.زاد:112' : null;
   }
   if (command.kind === 'incomplete') {
     return command.collection === 'quran'

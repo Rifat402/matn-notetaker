@@ -146,6 +146,16 @@ export class AnnotationsRepository {
       );
   }
 
+  /** Ids of the student's highlights, underlines and notes the filter matches (drawings have no passage). */
+  async listRangedIds(userId: string, filter: AnnotationFilter): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: annotations.id })
+      .from(annotations)
+      .innerJoin(bookPages, eq(bookPages.id, annotations.pageId))
+      .where(and(...this.filterConditions(userId, filter), sql`${annotations.kind} <> 'ink'`));
+    return rows.map((row) => row.id);
+  }
+
   private indexColumns() {
     return {
       ...annotationColumns,

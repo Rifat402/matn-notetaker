@@ -1,7 +1,14 @@
 import { NOTE_MARKERS, type NoteStyle } from '@matn/contracts';
-import type { TextEdit } from '../../../shared/lib/textEdit';
+import type { TextEdit } from './textEdit';
 
 export type { TextEdit };
+
+/** The formatting buttons of a text box, in toolbar order. */
+export const STYLE_BUTTONS: ReadonlyArray<{ style: NoteStyle; label: string; shortcut: string; glyph: string }> = [
+  { style: 'bold', label: 'Bold', shortcut: 'Ctrl+B', glyph: 'B' },
+  { style: 'italic', label: 'Italic', shortcut: 'Ctrl+I', glyph: 'I' },
+  { style: 'underline', label: 'Underline', shortcut: 'Ctrl+U', glyph: 'U' },
+];
 
 /**
  * Wraps the selected text in a style's markers, or unwraps it when it is

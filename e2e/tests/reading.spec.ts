@@ -10,9 +10,9 @@ test.describe('Reading and annotating a matn', () => {
     await expect(page.getByTestId('matn')).toContainText('الكَلَامُ هُوَ اللَّفْظُ');
     await expect(page.getByText('(١) أي: بالقصد.')).toBeVisible();
 
-    await page.keyboard.press('ArrowLeft');
-    await expect(page).toHaveURL(/\/pages\/3$/);
     await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/pages\/3$/);
+    await page.keyboard.press('ArrowLeft');
     await expect(page).toHaveURL(/\/pages\/2$/);
 
     await page.getByRole('button', { name: '☰ Contents' }).click();
@@ -55,7 +55,8 @@ test.describe('Reading and annotating a matn', () => {
 
   test('draws with the pen and erases the stroke', async ({ page, student: _student }) => {
     await importStubBook(page);
-    await page.getByRole('button', { name: 'Pen' }).click();
+    // Exact: "Open this page as PDF" contains "pen" too.
+    await page.getByRole('button', { name: 'Pen', exact: true }).click();
     const paper = page.getByRole('article', { name: 'Book page' });
     const box = (await paper.boundingBox())!;
     await page.mouse.move(box.x + 100, box.y + 120);
@@ -68,7 +69,7 @@ test.describe('Reading and annotating a matn', () => {
     await page.reload();
     await expect(stroke).toHaveCount(1);
 
-    await page.getByRole('button', { name: 'Eraser' }).click();
+    await page.getByRole('button', { name: 'Eraser', exact: true }).click();
     await stroke.click({ force: true });
     await expect(stroke).toHaveCount(0);
   });

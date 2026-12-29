@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { BookDto } from '@matn/contracts';
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, between, eq, gt, lt, sql } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
 import { authors, bookPages, books } from '../database/schema.js';
 import { AuthorsRepository } from './authors.repository.js';
@@ -31,6 +31,23 @@ export interface NewManualBook {
   pages: string[];
 }
 
+export interface NewExcerpt {
+  ownerId: string;
+  sourceBookId: string;
+  title: string;
+  firstPage: number;
+  lastPage: number;
+}
+
+/** Where a book made from another book's pages takes them from. */
+export interface ExcerptSource {
+  /** Null once the book it came from is gone. */
+  sourceBookId: string | null;
+  /** The source's page that is this book's page 1. */
+  firstPage: number;
+  pageCount: number;
+}
+
 @Injectable()
 export class BooksRepository {
   constructor(
@@ -45,6 +62,22 @@ export class BooksRepository {
       .leftJoin(authors, bookAuthorJoin)
       .where(and(eq(books.id, bookId), readableBy(userId)));
     return book ?? null;
+  }
+
+  /** Any book, whoever may read it; only for following a book to the one it came from. */
+  async findById(bookId: string): Promise<BookDto | null> {
+    const [book] = await this.db.select(bookColumns).from(books).leftJoin(authors, bookAuthorJoin).where(eq(books.id, bookId));
+    return book ?? null;
+  }
+
+  /** The book this one was made from and where in it, or null when it was not made from another. */
+  async findExcerptSource(bookId: string): Promise<ExcerptSource | null> {
+    const [row] = await this.db
+      .select({ sourceBookId: books.sourceBookId, firstPage: books.sourceFirstPage, pageCount: books.pageCount })
+      .from(books)
+      .where(eq(books.id, bookId));
+    if (!row || row.firstPage === null) return null;
+    return { sourceBookId: row.sourceBookId, firstPage: row.firstPage, pageCount: row.pageCount };
   }
 
   async findByShamelaId(shamelaBookId: number): Promise<BookDto | null> {
@@ -87,6 +120,52 @@ export class BooksRepository {
       .update(books)
       .set({ pageCount })
       .where(and(eq(books.id, bookId), lt(books.pageCount, pageCount)));
+  }
+
+  /**
+   * Creates a student's own book from a run of another book's pages, keeping
+   * its author and publisher. The pages already stored are copied now; the
+   * rest are copied when first read.
+   */
+  createExcerpt(excerpt: NewExcerpt): Promise<string> {
+    return this.db.transaction(async (tx) => {
+      const [source] = await tx
+        .select({ authorId: books.authorId, publisher: books.publisher })
+        .from(books)
+        .where(eq(books.id, excerpt.sourceBookId));
+      const [row] = await tx
+        .insert(books)
+        .values({
+          source: 'manual',
+          ownerId: excerpt.ownerId,
+          title: excerpt.title,
+          authorId: source.authorId,
+          publisher: source.publisher,
+          pageCount: excerpt.lastPage - excerpt.firstPage + 1,
+          sourceBookId: excerpt.sourceBookId,
+          sourceFirstPage: excerpt.firstPage,
+        })
+        .returning({ id: books.id });
+      await tx.insert(bookPages).select(
+        tx
+          .select({
+            bookId: sql<string>`${row.id}::uuid`.as('book_id'),
+            pageIndex: sql<number>`${bookPages.pageIndex} - ${excerpt.firstPage - 1}`.as('page_index'),
+            volume: bookPages.volume,
+            printedPage: bookPages.printedPage,
+            body: bookPages.body,
+            footnotes: bookPages.footnotes,
+          })
+          .from(bookPages)
+          .where(
+            and(
+              eq(bookPages.bookId, excerpt.sourceBookId),
+              between(bookPages.pageIndex, excerpt.firstPage, excerpt.lastPage),
+            ),
+          ),
+      );
+      return row.id;
+    });
   }
 
   /** Creates a hand-entered book, its author and all its pages in one transaction. */

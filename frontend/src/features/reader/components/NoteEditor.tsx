@@ -1,8 +1,10 @@
 import type { NoteStyle } from '@matn/contracts';
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, type KeyboardEvent } from 'react';
 import { CommandPanel } from '../../sources/CommandPanel';
 import { useCommandPanel } from '../../sources/useCommandPanel';
-import { styleForShortcut, toggleStyle, type TextEdit } from '../lib/noteFormatting';
+import type { LinkPlace } from '../../sources/useLinkOptions';
+import { STYLE_BUTTONS, styleForShortcut, toggleStyle } from '../../../shared/lib/noteFormatting';
+import { useTextEdits } from '../../../shared/lib/useTextEdits';
 import styles from './NoteEditor.module.css';
 
 interface NoteEditorProps {
@@ -12,45 +14,27 @@ interface NoteEditorProps {
   onDone: () => void;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** The page the note is on, which `\page` links from. */
+  place?: LinkPlace;
 }
-
-const STYLE_BUTTONS: Array<{ style: NoteStyle; label: string; shortcut: string; glyph: string }> = [
-  { style: 'bold', label: 'Bold', shortcut: 'Ctrl+B', glyph: 'B' },
-  { style: 'italic', label: 'Italic', shortcut: 'Ctrl+I', glyph: 'I' },
-  { style: 'underline', label: 'Underline', shortcut: 'Ctrl+U', glyph: 'U' },
-];
 
 /**
  * The text box a note is written in, with bold, italic and underline, and the
- * `\` command panel for quoting ayat and ahadith.
+ * `\` command panel for quoting ayat and ahadith and linking to the library.
  */
-export function NoteEditor({ value, onChange, onDone, disabled, autoFocus }: NoteEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  /** The selection to restore once a formatting change has been rendered. */
-  const pendingSelection = useRef<Pick<TextEdit, 'selectionStart' | 'selectionEnd'> | null>(null);
+export function NoteEditor({ value, onChange, onDone, disabled, autoFocus, place }: NoteEditorProps) {
+  const { textareaRef, applyEdit, current } = useTextEdits(value, onChange);
 
   useEffect(() => {
     if (autoFocus) textareaRef.current?.focus();
-  }, [autoFocus]);
+  }, [autoFocus, textareaRef]);
 
-  useLayoutEffect(() => {
-    const selection = pendingSelection.current;
-    if (!selection || !textareaRef.current) return;
-    textareaRef.current.setSelectionRange(selection.selectionStart, selection.selectionEnd);
-    pendingSelection.current = null;
-  }, [value]);
-
-  const applyEdit = (edit: TextEdit) => {
-    pendingSelection.current = edit;
-    onChange(edit.value);
-  };
-  const commands = useCommandPanel({ value, onEdit: applyEdit });
+  const commands = useCommandPanel({ value, onEdit: applyEdit, place });
   const { state: panel } = commands;
 
   const applyStyle = (style: NoteStyle) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    applyEdit(toggleStyle({ value, selectionStart: textarea.selectionStart, selectionEnd: textarea.selectionEnd }, style));
+    const edit = current();
+    if (edit) applyEdit(toggleStyle(edit, style));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -87,7 +71,7 @@ export function NoteEditor({ value, onChange, onDone, disabled, autoFocus }: Not
         ref={textareaRef}
         className={styles.body}
         aria-label="Note"
-        placeholder="Write a note… (\ to quote an ayah or hadith)"
+        placeholder="Write a note… (\ to quote an ayah or hadith, or link to a page)"
         dir="auto"
         rows={Math.min(8, Math.max(2, value.split('\n').length))}
         value={value}

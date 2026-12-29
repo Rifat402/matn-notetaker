@@ -23,8 +23,10 @@ export type SourceCommand =
   /** A collection with nothing usable after it yet ("\quran." or "\quran.2:"). */
   | { kind: 'incomplete'; start: number; end: number; collection: SourceCollection };
 
+/** A command the panel lists while its name is typed. */
 export interface CommandInfo {
-  collection: SourceCollection;
+  /** A collection, or another command of the panel such as `link`. */
+  id: string;
   /** The name typed after the backslash, in English. */
   command: string;
   title: string;
@@ -33,8 +35,8 @@ export interface CommandInfo {
 
 export const COMMANDS: readonly CommandInfo[] = SOURCE_COLLECTIONS.map((collection) =>
   collection === 'quran'
-    ? { collection, command: 'quran', title: 'القرآن الكريم', example: '\\quran.2:255' }
-    : { collection, command: collection, title: HADITH_COLLECTION_NAMES[collection].ar, example: `\\${collection}.1234` },
+    ? { id: collection, command: 'quran', title: 'القرآن الكريم', example: '\\quran.2:255' }
+    : { id: collection, command: collection, title: HADITH_COLLECTION_NAMES[collection].ar, example: `\\${collection}.1234` },
 );
 
 /** Names a collection may be called by, English or Arabic, before normalizing. */
@@ -49,7 +51,7 @@ const ALIASES: Record<SourceCollection, readonly string[]> = {
 };
 
 /** Lower case, no harakat, hamza forms folded, no spaces or punctuation. */
-function foldName(name: string): string {
+export function foldName(name: string): string {
   return normalizeArabic(name.toLowerCase()).replace(/[\s_\-'’]/g, '');
 }
 
@@ -62,13 +64,13 @@ const COLLECTION_BY_NAME = new Map(
 /** The collections whose names (in either language) start with what was typed. */
 export function matchingCommands(prefix: string): CommandInfo[] {
   const typed = foldName(prefix);
-  return COMMANDS.filter((info) => ALIASES[info.collection].some((name) => foldName(name).startsWith(typed)));
+  return COMMANDS.filter((info) => ALIASES[info.id as SourceCollection].some((name) => foldName(name).startsWith(typed)));
 }
 
 /** The text between the backslash and the caret: no second backslash and no line break. */
-const COMMAND_PATTERN = /\\([^\\\n]*)$/;
+export const COMMAND_PATTERN = /\\([^\\\n]*)$/;
 /** The name ends at the first full stop: "." or the Arabic decimal separator. */
-const SEPARATOR = /[.٫]/;
+export const SEPARATOR = /[.٫]/;
 const QUOTES: Record<string, string> = { '"': '"', '«': '»', '“': '”', '”': '“', "'": "'" };
 
 /** The command the caret is in, or null when it is not in one. */
@@ -95,7 +97,7 @@ export function findSourceCommand(value: string, caret: number): SourceCommand |
 }
 
 /** The words inside quotes (the closing one may not be typed yet), or null when not quoted. */
-function unquote(argument: string): string | null {
+export function unquote(argument: string): string | null {
   const close = QUOTES[argument[0]];
   if (!close) return null;
   const inside = argument.slice(1);

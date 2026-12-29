@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { annotations, bookPages } from '../database/schema.js';
+import { annotations, bookPages, reviewCards } from '../database/schema.js';
 
 /** Columns of an AnnotationDto, minus tags; select from annotations joined to book_pages. */
 export const annotationColumns = {
@@ -12,6 +12,7 @@ export const annotationColumns = {
   endOffset: annotations.endOffset,
   body: annotations.body,
   inkPath: annotations.inkPath,
+  inReview: sql<boolean>`EXISTS (SELECT 1 FROM ${reviewCards} WHERE ${reviewCards.annotationId} = ${annotations.id})`,
   createdAt: annotations.createdAt,
   updatedAt: annotations.updatedAt,
 };

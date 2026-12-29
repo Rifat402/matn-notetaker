@@ -4,6 +4,7 @@ import type { BookDto } from '@matn/contracts';
 import { ShamelaGateway } from '../shamela/shamela.gateway.js';
 import { BookPagesRepository } from './book-pages.repository.js';
 import { BookPagesService } from './book-pages.service.js';
+import { BooksRepository } from './books.repository.js';
 import { ShamelaPageStore } from './shamela-page-store.service.js';
 
 const shamelaBook: BookDto = {
@@ -21,6 +22,7 @@ describe('BookPagesService', () => {
   const pages = { find: vi.fn(), insertIfMissing: vi.fn() };
   const shamela = { fetchPage: vi.fn() };
   const store = { save: vi.fn() };
+  const books = { findExcerptSource: vi.fn(), findById: vi.fn() };
   let service: BookPagesService;
 
   beforeEach(async () => {
@@ -31,6 +33,7 @@ describe('BookPagesService', () => {
         { provide: BookPagesRepository, useValue: pages },
         { provide: ShamelaGateway, useValue: shamela },
         { provide: ShamelaPageStore, useValue: store },
+        { provide: BooksRepository, useValue: books },
       ],
     }).compile();
     service = moduleRef.get(BookPagesService);
@@ -61,5 +64,19 @@ describe('BookPagesService', () => {
     const manual = { ...shamelaBook, source: 'manual' as const, shamelaBookId: null };
     await expect(service.getPage(manual, 3)).rejects.toThrow(NotFoundException);
     expect(shamela.fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('copies a page of a book made from pages from the matching page of its source', async () => {
+    const excerpt = { ...shamelaBook, id: 'excerpt', source: 'manual' as const, shamelaBookId: null, pageCount: 3 };
+    const copied = { ...storedPage, id: 'c', bookId: 'excerpt', pageIndex: 2 };
+    pages.find.mockImplementation(async (bookId: string, pageIndex: number) => {
+      if (bookId === 'book-1' && pageIndex === 6) return { ...storedPage, pageIndex: 6 };
+      return pages.insertIfMissing.mock.calls.length > 0 ? copied : null;
+    });
+    books.findExcerptSource.mockResolvedValue({ sourceBookId: 'book-1', firstPage: 5, pageCount: 3 });
+    books.findById.mockResolvedValue(shamelaBook);
+    await expect(service.getPage(excerpt, 2)).resolves.toBe(copied);
+    const { id: _id, ...sourcePage } = storedPage;
+    expect(pages.insertIfMissing).toHaveBeenCalledWith({ ...sourcePage, bookId: 'excerpt', pageIndex: 2 });
   });
 });

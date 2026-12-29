@@ -19,7 +19,10 @@ export function NoteListItem({ note }: { note: AnnotationIndexItemDto }) {
           <span lang="ar">{note.bookTitle}</span> · page {note.pageIndex}
           {where && <span lang="ar"> ({where})</span>}
         </Link>
-        <span className={styles.kind}>{KIND_LABELS[note.kind]}</span>
+        <span className={styles.kind}>
+          {note.inReview && <span className={styles.revising}>Revising · </span>}
+          {KIND_LABELS[note.kind]}
+        </span>
       </header>
       {note.quote && (
         <blockquote className={styles.quote} lang="ar" dir="rtl" style={{ background: note.kind === 'highlight' ? ANNOTATION_PALETTE[note.color].wash : undefined }}>

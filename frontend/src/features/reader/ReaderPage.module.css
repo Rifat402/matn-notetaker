@@ -18,12 +18,14 @@
   align-items: flex-start;
 }
 
-.withToc .tools {
+.withPanel .tools {
   width: 22rem;
 }
 
-.withToc .tools > nav {
+.withPanel .tools > nav,
+.withPanel .tools > section {
   flex: 1;
+  min-width: 0;
 }
 
 .spread {

@@ -1,4 +1,4 @@
-import type { BookDto, FolderDto, FolderWithCountDto, ImportManualBookInput, ShamelaLibrarySearchDto, ShelfEntryDto } from '@matn/contracts';
+import type { BookDto, CreateExcerptInput, FolderDto, FolderWithCountDto, ImportManualBookInput, ShamelaLibrarySearchDto, ShelfEntryDto } from '@matn/contracts';
 import { apiRequest } from '../../shared/api/http';
 
 export const fetchShelf = () => apiRequest<ShelfEntryDto[]>('/shelf');
@@ -16,6 +16,10 @@ export const searchShamelaLibrary = (q: string, signal?: AbortSignal) =>
 
 export const importManual = (input: ImportManualBookInput & ImportDestination) =>
   apiRequest<BookDto>('/imports/manual', { method: 'POST', body: input });
+
+/** A new book of the student's own from a run of another book's pages, both ends included. */
+export const createExcerpt = (input: CreateExcerptInput) =>
+  apiRequest<BookDto>('/imports/excerpt', { method: 'POST', body: input });
 
 /** Takes one copy of a book off the shelf; copies in other folders stay. */
 export const removeShelfEntry = (entryId: string) =>

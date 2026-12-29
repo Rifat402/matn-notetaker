@@ -1,0 +1,345 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c8fe0865-61ee-48da-a5b5-88fece28b79d",
+  "prevIds": [
+    "358e365f-082e-41d0-aacb-994f5a473e54"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_cards"
+      ],
+      "writes": [
+        "s|tbl|public.review_cards",
+        "n|tbl|public.review_cards",
+        "e|tbl|public.review_cards",
+        "n|rel|public.review_cards",
+        "n|type|public.review_cards",
+        "n|rel|public.review_cards_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "review_cards",
+        "review_cards_user_due_idx"
+      ],
+      "writes": [
+        "s|idx|public.review_cards_user_due_idx",
+        "n|idx|public.review_cards_user_due_idx",
+        "e|idx|public.review_cards_user_due_idx",
+        "n|rel|public.review_cards_user_due_idx"
+      ],
+      "reads": [
+        "n|tbl|public.review_cards",
+        "n|sch|public",
+        "n|col|public.review_cards.user_id",
+        "n|col|public.review_cards.due_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_cards"
+      ],
+      "writes": [
+        "s|fk|public.review_cards.review_cards_annotation_id_annotations_id_fkey",
+        "n|fk|public.review_cards.review_cards_annotation_id_annotations_id_fkey",
+        "e|fk|public.review_cards.review_cards_annotation_id_annotations_id_fkey",
+        "n|con|public.review_cards.review_cards_annotation_id_annotations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_cards",
+        "n|sch|public",
+        "n|tbl|public.annotations",
+        "n|sch|public",
+        "n|col|public.review_cards.annotation_id",
+        "n|col|public.annotations.id",
+        "e|uniqueness|public.annotations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_cards"
+      ],
+      "writes": [
+        "s|fk|public.review_cards.review_cards_user_id_users_id_fkey",
+        "n|fk|public.review_cards.review_cards_user_id_users_id_fkey",
+        "e|fk|public.review_cards.review_cards_user_id_users_id_fkey",
+        "n|con|public.review_cards.review_cards_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_cards",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.review_cards.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "review_cards",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "annotation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "due_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "interval_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "ease",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "2.5",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "reps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "lapses",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "last_reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "review_cards_user_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "due_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "review_cards_annotation_id_annotations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "annotation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "annotations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "review_cards_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "review_cards_pkey",
+        "columns": [
+          "annotation_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_cards",
+        "name": "review_cards_schedule",
+        "value": "\"interval_days\" >= 0 AND \"ease\" >= 1.3 AND \"reps\" >= 0 AND \"lapses\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

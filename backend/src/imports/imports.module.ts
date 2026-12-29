@@ -8,5 +8,6 @@ import { ImportsController } from './imports.controller.js';
   imports: [BooksModule, ShelfModule],
   controllers: [ImportsController],
   providers: [BookImportService],
+  exports: [BookImportService],
 })
 export class ImportsModule {}

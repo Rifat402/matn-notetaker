@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { book, indexItem, shelfEntry } from '../../test/fixtures';
-import { useSessionAs } from '../../test/handlers';
+import { recordBodies, useSessionAs } from '../../test/handlers';
+import { fakePdfTab } from '../../test/pdfTab';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 
@@ -35,6 +36,34 @@ describe('The notes index', () => {
     expect(screen.getByRole('list', { name: 'Tags' })).toHaveTextContent('نحو');
   });
 
+  it('makes revision cards of everything the filters find, after asking', async () => {
+    const { bodies, capture } = recordBodies();
+    server.use(
+      http.post('/api/review/cards', async ({ request }) => {
+        await capture(request);
+        return HttpResponse.json({ added: 12, alreadyCards: 3 });
+      }),
+    );
+    const { user } = renderApp('/notes?tagId=tag-1');
+    await screen.findByText('فائدة في تعريف الكلام');
+    await user.click(screen.getByRole('button', { name: 'Revise these' }));
+    const dialog = screen.getByRole('dialog', { name: 'Make revision cards?' });
+    expect(dialog).toHaveTextContent('tag “نحو”');
+    await user.click(within(dialog).getByRole('button', { name: 'Make cards' }));
+    expect(await screen.findByText(/Made 12 new revision cards \(3 already were\)\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start reviewing' })).toHaveAttribute('href', '/review');
+    expect(bodies).toEqual([{ filter: { tagId: 'tag-1' } }]);
+  });
+
+  it('marks notes that are revision cards', async () => {
+    server.use(
+      http.get('/api/annotations', () => HttpResponse.json({ items: [indexItem({ id: 'n1', body: 'بطاقة', inReview: true })], nextCursor: null })),
+    );
+    renderApp('/notes');
+    expect(await screen.findByText('بطاقة')).toBeInTheDocument();
+    expect(screen.getByText(/Revising/)).toBeInTheDocument();
+  });
+
   it('loads older notes on request', async () => {
     const { user } = renderApp('/notes');
     await user.click(await screen.findByRole('button', { name: 'Load more' }));
@@ -56,7 +85,7 @@ describe('The notes index', () => {
     expect(screen.getByText(/tag “نحو”/)).toBeInTheDocument();
   });
 
-  it('downloads a PDF of the filtered notes', async () => {
+  it('opens a PDF of the filtered notes in a new tab', async () => {
     let exportUrl: URL | undefined;
     server.use(
       http.get('/api/exports/notes.pdf', ({ request }) => {
@@ -64,20 +93,22 @@ describe('The notes index', () => {
         return new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } });
       }),
     );
-    const createObjectURL = vi.fn(() => 'blob:pdf');
-    const revokeObjectURL = vi.fn();
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const pdfTab = fakePdfTab();
+    try {
+      const { user } = renderApp(`/notes?bookId=${book.id}`);
+      await user.click(await screen.findByRole('button', { name: 'Export PDF' }));
+      await user.click(screen.getByLabelText(/Annotated pages/));
+      await user.click(screen.getByRole('button', { name: 'Open PDF' }));
 
-    const { user } = renderApp(`/notes?bookId=${book.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Export PDF' }));
-    await user.click(screen.getByLabelText(/Annotated pages/));
-    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
-
-    await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(exportUrl!.searchParams.get('layout')).toBe('pages');
-    expect(exportUrl!.searchParams.get('bookId')).toBe(book.id);
-    click.mockRestore();
-    vi.unstubAllGlobals();
+      // The tab opens on the click itself, so the browser lets it through, and shows the PDF once it is made.
+      expect(pdfTab.open).toHaveBeenCalledWith('', '_blank');
+      expect(pdfTab.tab.document.body.textContent).toBe('Preparing the PDF…');
+      await waitFor(() => expect(pdfTab.tab.location.href).toBe('blob:pdf'));
+      expect(exportUrl!.searchParams.get('layout')).toBe('pages');
+      expect(exportUrl!.searchParams.get('bookId')).toBe(book.id);
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export to PDF' })).not.toBeInTheDocument());
+    } finally {
+      pdfTab.restore();
+    }
   });
 });

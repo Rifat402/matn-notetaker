@@ -103,6 +103,7 @@ function draftAnnotation({ bookId, pageIndex }: PageRef, input: CreateAnnotation
     inkPath: input.kind === 'ink' ? input.inkPath : null,
     body: input.body ?? null,
     tags: [],
+    inReview: false,
     createdAt: now,
     updatedAt: now,
   };

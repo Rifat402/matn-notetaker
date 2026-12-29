@@ -1,0 +1,134 @@
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.page h1 {
+  margin: 0 0 0.25rem;
+}
+
+.lede {
+  margin: 0 0 1.5rem;
+  color: var(--ink-soft);
+}
+
+.card {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.card p {
+  margin: 0 0 0.75rem;
+}
+
+.contents {
+  margin: 0 0 0.75rem;
+  padding-inline-start: 1.25rem;
+  line-height: 1.6;
+}
+
+.aside {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.actions p {
+  margin: 0;
+}
+
+.done {
+  color: var(--accent);
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.checking {
+  color: var(--ink-soft);
+}
+
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 1.5rem 1rem 0.75rem;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  text-align: center;
+  transition: border-color 120ms, background-color 120ms;
+}
+
+.drop p {
+  margin: 0;
+}
+
+.dropOver {
+  border-color: var(--accent);
+  background: rgb(0 0 0 / 3%);
+}
+
+.confirm {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.table {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.table td {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th:not(:first-child) {
+  text-align: end;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.adds {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.summary {
+  font-weight: 600;
+}
+
+.linkButton {
+  display: inline-flex;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+}

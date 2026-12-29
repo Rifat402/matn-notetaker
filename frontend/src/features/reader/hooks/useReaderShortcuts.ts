@@ -20,16 +20,16 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Keyboard use of the reader. Arabic books open right to left, so the left
- * arrow turns to the next page.
+ * Keyboard use of the reader. The arrow keys match the on-screen buttons:
+ * right goes forward to the next page, left goes back.
  */
 export function useReaderShortcuts({ onNextPage, onPreviousPage }: ShortcutHandlers) {
   const setTool = useReaderStore((state) => state.setTool);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === 'ArrowLeft') onNextPage();
-      else if (event.key === 'ArrowRight') onPreviousPage();
+      if (event.key === 'ArrowRight') onNextPage();
+      else if (event.key === 'ArrowLeft') onPreviousPage();
       else if (event.key === 'Escape') setTool('select');
       else if (TOOL_KEYS[event.key]) setTool(TOOL_KEYS[event.key]);
     };

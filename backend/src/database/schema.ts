@@ -2,6 +2,7 @@ import { ANNOTATION_COLORS, ANNOTATION_KINDS, BOOK_SOURCES, HADITH_COLLECTIONS }
 import { sql } from 'drizzle-orm';
 import {
   check,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -55,16 +56,30 @@ export const books = pgTable(
     authorId: uuid('author_id').references(() => authors.id, { onDelete: 'set null' }),
     publisher: text(),
     pageCount: integer('page_count').notNull(),
+    /**
+     * A book a student made from a run of another book's pages: the book it
+     * came from (null once that book is gone) and which of its pages is this
+     * book's page 1. Its pages are copied from that book, as they are read.
+     */
+    sourceBookId: uuid('source_book_id').references((): AnyPgColumn => books.id, { onDelete: 'set null' }),
+    sourceFirstPage: integer('source_first_page'),
     createdAt: createdAt(),
   },
   (t) => [
     check('books_page_count_positive', sql`${t.pageCount} > 0`),
     check(
+      'books_excerpt_shape',
+      sql`${t.sourceFirstPage} IS NULL OR (${t.source} = 'manual' AND ${t.sourceFirstPage} > 0)`,
+    ),
+    check('books_excerpt_source_has_start', sql`${t.sourceBookId} IS NULL OR ${t.sourceFirstPage} IS NOT NULL`),
+    check(
       'books_source_identity',
+      // Everything but Shamela books belongs to a student: pasted books and notebooks.
       sql`(${t.source} = 'shamela' AND ${t.shamelaBookId} IS NOT NULL AND ${t.ownerId} IS NULL)
-       OR (${t.source} = 'manual' AND ${t.shamelaBookId} IS NULL AND ${t.ownerId} IS NOT NULL)`,
+       OR (${t.source} <> 'shamela' AND ${t.shamelaBookId} IS NULL AND ${t.ownerId} IS NOT NULL)`,
     ),
     index('books_owner_id_idx').on(t.ownerId),
+    index('books_source_book_id_idx').on(t.sourceBookId),
   ],
 );
 
@@ -159,6 +174,18 @@ export const shelfEntries = pgTable(
   ],
 );
 
+/**
+ * The text of a notebook: a book of source 'notebook', whose title, owner and
+ * places on the shelf are the book's, holding Markdown instead of pages.
+ */
+export const notebooks = pgTable('notebooks', {
+  bookId: uuid('book_id')
+    .primaryKey()
+    .references(() => books.id, { onDelete: 'cascade' }),
+  body: text().notNull().default(''),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** The page a student last read in a book: one ribbon per book, shared by all its places on the shelf. */
 export const readingPositions = pgTable(
   'reading_positions',
@@ -170,6 +197,8 @@ export const readingPositions = pgTable(
       .notNull()
       .references(() => books.id, { onDelete: 'cascade' }),
     lastPageIndex: integer('last_page_index').notNull().default(1),
+    /** When the student last turned a page, for "recently read" on the shelf. */
+    readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.bookId] }), check('reading_positions_page_positive', sql`${t.lastPageIndex} > 0`)],
 );
@@ -231,6 +260,33 @@ export const annotationTags = pgTable(
   (t) => [
     primaryKey({ columns: [t.annotationId, t.tagId] }),
     index('annotation_tags_tag_id_idx').on(t.tagId),
+  ],
+);
+
+/**
+ * A highlight, underline or note the student revises as a flashcard, with
+ * where it stands in its review schedule (see scheduleReview in contracts).
+ */
+export const reviewCards = pgTable(
+  'review_cards',
+  {
+    annotationId: uuid('annotation_id')
+      .primaryKey()
+      .references(() => annotations.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull().defaultNow(),
+    intervalDays: integer('interval_days').notNull().default(0),
+    ease: doublePrecision().notNull().default(2.5),
+    reps: integer().notNull().default(0),
+    lapses: integer().notNull().default(0),
+    lastReviewedAt: timestamp('last_reviewed_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('review_cards_user_due_idx').on(t.userId, t.dueAt),
+    check('review_cards_schedule', sql`${t.intervalDays} >= 0 AND ${t.ease} >= 1.3 AND ${t.reps} >= 0 AND ${t.lapses} >= 0`),
   ],
 );
 

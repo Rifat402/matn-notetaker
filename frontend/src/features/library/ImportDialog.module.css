@@ -29,3 +29,18 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+.pageRange {
+  display: flex;
+  gap: 1rem;
+}
+
+.pageRange > * {
+  flex: 1;
+}
+
+.hint {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}

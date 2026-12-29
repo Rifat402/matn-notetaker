@@ -1,0 +1,227 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "17aaa173-fd86-43ea-966b-4fbbf53fe3f1",
+  "prevIds": [
+    "e571819b-1148-4269-b860-37033119cf9c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "books",
+        "source_book_id"
+      ],
+      "writes": [
+        "s|col|public.books.source_book_id",
+        "n|col|public.books.source_book_id",
+        "e|col|public.books.source_book_id"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "books",
+        "source_first_page"
+      ],
+      "writes": [
+        "s|col|public.books.source_first_page",
+        "n|col|public.books.source_first_page",
+        "e|col|public.books.source_first_page"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books",
+        "books_source_book_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.books_source_book_id_idx",
+        "n|idx|public.books_source_book_id_idx",
+        "e|idx|public.books_source_book_id_idx",
+        "n|rel|public.books_source_book_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.source_book_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|fk|public.books.books_source_book_id_books_id_fkey",
+        "n|fk|public.books.books_source_book_id_books_id_fkey",
+        "e|fk|public.books.books_source_book_id_books_id_fkey",
+        "n|con|public.books.books_source_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.source_book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|ck|public.books.books_excerpt_shape",
+        "n|ck|public.books.books_excerpt_shape",
+        "e|ck|public.books.books_excerpt_shape",
+        "n|con|public.books.books_excerpt_shape"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.source_first_page",
+        "n|col|public.books.source"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|ck|public.books.books_excerpt_source_has_start",
+        "n|ck|public.books.books_excerpt_source_has_start",
+        "e|ck|public.books.books_excerpt_source_has_start",
+        "n|con|public.books.books_excerpt_source_has_start"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.source_book_id",
+        "n|col|public.books.source_first_page"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "source_book_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "source_first_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "books_source_book_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source_book_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "books_source_book_id_books_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_book_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "books",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "books_excerpt_shape",
+        "value": "\"source_first_page\" IS NULL OR (\"source\" = 'manual' AND \"source_first_page\" > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "books_excerpt_source_has_start",
+        "value": "\"source_book_id\" IS NULL OR \"source_first_page\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

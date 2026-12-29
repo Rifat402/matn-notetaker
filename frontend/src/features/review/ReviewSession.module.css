@@ -1,0 +1,198 @@
+.session {
+  display: grid;
+  gap: 1rem;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.card {
+  padding: 1.5rem 2rem 1.75rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.cardHeader > span:first-child {
+  font-family: var(--font-matn);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.tags {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--paper-edge);
+}
+
+.matn {
+  margin: 0;
+  font-family: var(--font-matn);
+  font-size: 1.45rem;
+  line-height: 2.2;
+  color: var(--ink);
+}
+
+.blank {
+  display: inline-block;
+  max-width: 100%;
+  height: 1.1em;
+  margin: 0 0.15em;
+  vertical-align: -0.15em;
+  border-bottom: 2px dashed var(--gold);
+  background: rgb(176 141 87 / 10%);
+  border-radius: 3px 3px 0 0;
+}
+
+.passage {
+  padding: 0 0.1em;
+  border-radius: 3px;
+  color: inherit;
+  outline: none;
+}
+
+.back {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dotted var(--line);
+}
+
+.note {
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid var(--gold);
+  background: var(--surface);
+  font-family: var(--font-matn);
+  font-size: 1.1rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.open {
+  justify-self: start;
+  font-size: 0.85rem;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.reveal {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding-block: 0.75rem;
+  font-size: 1.05rem;
+}
+
+.reveal kbd {
+  font: 0.75rem ui-monospace, monospace;
+  opacity: 0.75;
+}
+
+.grade {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+}
+
+.grade:hover,
+.grade:focus-visible {
+  border-color: var(--gold);
+}
+
+.gradeLabel {
+  font-weight: 700;
+}
+
+.gradeWhen {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.again .gradeLabel {
+  color: var(--danger);
+}
+
+.good .gradeLabel {
+  color: var(--accent);
+}
+
+.keys {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.stop {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--ink-soft);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.done {
+  padding: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.done h2 {
+  margin-top: 0;
+}
+
+.doneActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    padding: 1rem;
+  }
+}

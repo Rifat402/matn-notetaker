@@ -44,12 +44,17 @@ export class ShelfService {
     if (!(await this.shelf.moveEntry(userId, entryId, folderId))) throw entryNotFound();
   }
 
+  /** Takes one place off the shelf; a notebook's last place takes the notebook with it. */
   async removeEntry(userId: string, entryId: string): Promise<void> {
-    if (!(await this.shelf.removeEntry(userId, entryId))) throw entryNotFound();
+    const bookId = await this.shelf.removeEntry(userId, entryId);
+    if (!bookId) throw entryNotFound();
+    await this.shelf.deleteNotebookIfUnshelved(userId, bookId);
   }
 
+  /** Takes a book out of every folder; for a notebook, that deletes it. */
   async remove(userId: string, bookId: string): Promise<void> {
     if (!(await this.shelf.removeBook(userId, bookId))) throw notOnShelf();
+    await this.shelf.deleteNotebookIfUnshelved(userId, bookId);
   }
 
   async updatePosition(userId: string, bookId: string, lastPageIndex: number): Promise<void> {
