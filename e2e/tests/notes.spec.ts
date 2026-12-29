@@ -34,17 +34,19 @@ test.describe('The notes index', () => {
 
     await page.getByRole('button', { name: 'Export PDF' }).click();
     await page.getByLabel(/Annotated pages/).check();
-    // The PDF opens in a new tab, in the browser's viewer.
+    // The PDF opens in a new tab. Headless browsers have no PDF viewer and save it instead,
+    // so the test checks that a tab opened and that what the server made is a real PDF.
     const popupPromise = page.waitForEvent('popup');
+    const exportPromise = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/exports/notes.pdf');
     await page.getByRole('button', { name: 'Open PDF' }).click();
-    const popup = await popupPromise;
-    await popup.waitForURL(/^blob:/);
+    await popupPromise;
 
-    const pdf = await popup.evaluate(async () => {
-      const bytes = new Uint8Array(await (await fetch(location.href)).arrayBuffer());
-      return { start: new TextDecoder().decode(bytes.subarray(0, 5)), length: bytes.byteLength };
-    });
-    expect(pdf.start).toBe('%PDF-');
-    expect(pdf.length).toBeGreaterThan(5_000);
+    const response = await exportPromise;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/pdf');
+    const pdf = await response.body();
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.byteLength).toBeGreaterThan(5_000);
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });
