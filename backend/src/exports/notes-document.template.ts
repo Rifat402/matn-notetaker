@@ -3,6 +3,7 @@ import type { ExportAnnotation, ExportBook, ExportDocument, ExportPage } from '.
 import { escapeHtml } from './html.js';
 import { planMargins, type MarginGroup, type MeasuredNote } from './margin-plan.js';
 import type { LayoutBox } from './pdf-renderer.js';
+import { HONORIFICS_FAMILY, honorificsFontFace } from './honorifics-font.js';
 
 /** A4 with the side margins of the @page rule below: the width the text is set in. */
 const PAGE_WIDTH_MM = 210;
@@ -39,7 +40,7 @@ export function renderNotesDocument(document: ExportDocument, options: RenderOpt
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><title>${escapeHtml(documentTitle(document))}</title>
-<style>${STYLES}${colorStyles()}${measuringStyle}</style></head>
+<style>${honorificsFontFace()}${STYLES}${colorStyles()}${measuringStyle}</style></head>
 <body>
 ${options.measuring ? '<div data-measure="column"></div>' : ''}
 ${renderCover(document)}
@@ -278,7 +279,7 @@ function colorStyles(): string {
 const STYLES = `
 @page { size: A4; margin: 18mm ${PAGE_SIDE_MARGIN_MM}mm 20mm; }
 * { box-sizing: border-box; }
-body { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 13.5pt; line-height: 1.9; color: #1b1b1b; margin: 0; }
+body { font-family: ${HONORIFICS_FAMILY}, 'Amiri', 'Noto Naskh Arabic', serif; font-size: 13.5pt; line-height: 1.9; color: #1b1b1b; margin: 0; }
 .cover { text-align: center; padding: 30mm 0 12mm; border-bottom: 1px solid #c9b88f; margin-bottom: 10mm; }
 .cover h1 { font-size: 28pt; margin: 0 0 4mm; }
 .meta { color: #6b5d3f; margin: 0; }

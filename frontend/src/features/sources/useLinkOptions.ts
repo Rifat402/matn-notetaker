@@ -1,7 +1,8 @@
-import { formatInternalLink, type BookDto, type InternalLink, type ShelfEntryDto } from '@matn/contracts';
+import { formatInternalLink, type BookDto, type InternalLink } from '@matn/contracts';
 import { useShelf } from '../library/hooks';
-import { bookMatches, searchWords, sortEntries } from '../library/lib/shelfSearch';
+import { bookMatches, searchWords } from '../library/lib/shelfSearch';
 import type { LinkCommand } from './lib/linkCommand';
+import { shelfBooks } from './lib/shelfBooks';
 
 /** Where the note being written is: a page of a book. Notebooks have none. */
 export interface LinkPlace {
@@ -39,7 +40,7 @@ export function useLinkOptions(command: LinkCommand | null, place: LinkPlace | u
   const shelf = useShelf({ enabled: command !== null });
   if (!command) return { options: [], isLoading: false, problem: null };
   if (!shelf.data) return { options: [], isLoading: shelf.isPending, problem: null };
-  const books = uniqueBooks(sortEntries(shelf.data, 'read'));
+  const books = shelfBooks(shelf.data);
 
   if (command.kind === 'page') {
     if (!place) return { options: [], isLoading: false, problem: '\\page links within a book; in a notebook, use \\link.title:page' };
@@ -81,10 +82,4 @@ function optionFor(book: BookDto, page: number | null): LinkOption {
     detail: book.authorName ? `${book.authorName} · opens where you left off` : 'opens where you left off',
     markdown: formatInternalLink(book.title, { kind: 'book', bookId: book.id }),
   };
-}
-
-/** Each book once, though it may sit in several folders. */
-function uniqueBooks(entries: readonly ShelfEntryDto[]): BookDto[] {
-  const seen = new Set<string>();
-  return entries.flatMap((entry) => (seen.has(entry.book.id) ? [] : (seen.add(entry.book.id), [entry.book])));
 }

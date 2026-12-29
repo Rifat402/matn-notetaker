@@ -1,18 +1,35 @@
-import type { SourceItemDto } from '@matn/contracts';
+import type { BookDto, SourceItemDto } from '@matn/contracts';
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { TextEdit } from '../../shared/lib/textEdit';
 import { useSourceResults, type SourceResults } from './hooks';
 import { formatCitation } from './lib/citation';
+import { findHonorificTyping, honorificText, type Honorific, type HonorificTyping } from './lib/honorifics';
 import { findLinkCommand, matchingLinkCommands, type LinkCommand } from './lib/linkCommand';
+import { findShelfQuoteCommand, titleCommand, type ShelfQuoteCommand } from './lib/shelfQuoteCommand';
 import { findSourceCommand, matchingCommands, type CommandInfo, type SourceCommand } from './lib/sourceCommand';
 import { useLinkOptions, type LinkOption, type LinkPlace, type LinkResults } from './useLinkOptions';
+import { useShelfQuotes, type QuoteOption, type ShelfQuoteResults } from './useShelfQuotes';
 
-/** Any command the panel understands: quoting a source, or linking into the library. */
-export type PanelCommand = SourceCommand | LinkCommand;
+/**
+ * Anything the panel offers to complete at the caret: a `\` command quoting a
+ * source, linking into the library or quoting a book on the shelf, or an
+ * honorific being typed out in words.
+ */
+export type PanelCommand = SourceCommand | LinkCommand | ShelfQuoteCommand | HonorificTyping;
 
 export const isLinkCommand = (command: PanelCommand | null): command is LinkCommand => command?.kind === 'link' || command?.kind === 'page';
+export const isShelfQuoteCommand = (command: PanelCommand | null): command is ShelfQuoteCommand =>
+  command?.kind === 'titles' || command?.kind === 'quote';
+const isSourceCommand = (command: PanelCommand | null): command is SourceCommand =>
+  command !== null && !isLinkCommand(command) && !isShelfQuoteCommand(command) && command.kind !== 'honorific';
 
-export type PanelOption = { kind: 'command'; info: CommandInfo } | { kind: 'item'; item: SourceItemDto } | { kind: 'link'; link: LinkOption };
+export type PanelOption =
+  | { kind: 'command'; info: CommandInfo }
+  | { kind: 'item'; item: SourceItemDto }
+  | { kind: 'link'; link: LinkOption }
+  | { kind: 'title'; book: BookDto }
+  | { kind: 'quote'; quote: QuoteOption }
+  | { kind: 'honorific'; honorific: Honorific };
 
 export interface CommandPanelState {
   /** The command under the caret, while the panel is open. */
@@ -20,6 +37,7 @@ export interface CommandPanelState {
   options: PanelOption[];
   results: SourceResults;
   links: LinkResults;
+  quotes: ShelfQuoteResults;
   activeIndex: number;
   listboxId: string;
   optionId: (index: number) => string;
@@ -48,19 +66,16 @@ export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
   const [active, setActive] = useState({ key: '', index: 0 });
   const listboxId = useId();
 
-  const found = caret === null ? null : (findLinkCommand(value, caret) ?? findSourceCommand(value, caret));
+  // The built-in commands are tried before titles, so \quran is never read as a book called "quran".
+  const found =
+    caret === null
+      ? null
+      : (findLinkCommand(value, caret) ?? findSourceCommand(value, caret) ?? findShelfQuoteCommand(value, caret) ?? findHonorificTyping(value, caret));
   const command = found && found.start !== dismissedAt ? found : null;
-  const results = useSourceResults(isLinkCommand(command) ? null : command);
+  const results = useSourceResults(isSourceCommand(command) ? command : null);
   const links = useLinkOptions(isLinkCommand(command) ? command : null, place);
-  const options: PanelOption[] =
-    command?.kind === 'collections'
-      ? [...matchingCommands(command.prefix), ...matchingLinkCommands(command.prefix, { inBook: place !== undefined })].map((info) => ({
-          kind: 'command',
-          info,
-        }))
-      : isLinkCommand(command)
-        ? links.options.map((link) => ({ kind: 'link', link }))
-        : results.items.map((item) => ({ kind: 'item', item }));
+  const quotes = useShelfQuotes(isShelfQuoteCommand(command) ? command : null, command?.kind === 'collections' ? command.prefix : null);
+  const options = optionsFor(command, { results, links, quotes, inBook: place !== undefined });
 
   // The highlighted option goes back to the first whenever the command's text changes.
   const commandText = command ? `${command.start}|${value.slice(command.start, command.end)}` : '';
@@ -75,10 +90,18 @@ export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
     onEdit({ value: next, selectionStart: position, selectionEnd: position });
   };
 
-  const choose = (option: PanelOption) =>
-    replaceCommand(
-      option.kind === 'command' ? `\\${option.info.command}.` : option.kind === 'link' ? option.link.markdown : formatCitation(option.item),
-    );
+  const choose = (option: PanelOption) => {
+    if (!command) return;
+    if (option.kind === 'command') return replaceCommand(`\\${option.info.command}.`);
+    // A title is written in full, keeping any words already typed for the quote.
+    if (option.kind === 'title') return replaceCommand(titleCommand(option.book.title, command.kind === 'quote' ? command.text : ''));
+    if (option.kind === 'link') return replaceCommand(option.link.markdown);
+    if (option.kind === 'quote') return replaceCommand(option.quote.markdown);
+    if (option.kind === 'honorific') {
+      return replaceCommand(honorificText(option.honorific) + (command.kind === 'honorific' && command.trailingSpace ? ' ' : ''));
+    }
+    replaceCommand(formatCitation(option.item));
+  };
 
   /** Handles the panel's keys; true when the key was used and the text box should ignore it. */
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -88,12 +111,15 @@ export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
       return true;
     }
     if (options.length === 0) return false;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // An honorific is offered while ordinary words are typed, so Enter and the arrows keep their
+    // usual meaning unless there is a list to move through; Tab takes it.
+    const offered = command.kind === 'honorific';
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && (!offered || options.length > 1)) {
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActiveIndex((activeIndex + step + options.length) % options.length);
       return true;
     }
-    if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+    if ((event.key === 'Enter' && !event.shiftKey && !offered) || event.key === 'Tab') {
       choose(options[activeIndex]);
       return true;
     }
@@ -109,6 +135,7 @@ export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
     options,
     results,
     links,
+    quotes,
     activeIndex,
     listboxId,
     optionId: (index) => `${listboxId}-option-${index}`,
@@ -116,4 +143,31 @@ export function useCommandPanel({ value, onEdit, place }: UseCommandPanelArgs) {
     setActiveIndex,
   };
   return { state, onKeyDown, trackCaret, close: () => setCaret(null) };
+}
+
+interface Found {
+  results: SourceResults;
+  links: LinkResults;
+  quotes: ShelfQuoteResults;
+  inBook: boolean;
+}
+
+/** What the panel lists for the command under the caret. */
+function optionsFor(command: PanelCommand | null, { results, links, quotes, inBook }: Found): PanelOption[] {
+  if (!command) return [];
+  if (command.kind === 'collections') {
+    const commands = [...matchingCommands(command.prefix), ...matchingLinkCommands(command.prefix, { inBook })];
+    return [
+      ...commands.map((info): PanelOption => ({ kind: 'command', info })),
+      ...quotes.titles.map((book): PanelOption => ({ kind: 'title', book })),
+    ];
+  }
+  if (command.kind === 'honorific') return command.matches.map((honorific) => ({ kind: 'honorific', honorific }));
+  if (isLinkCommand(command)) return links.options.map((link) => ({ kind: 'link', link }));
+  if (isShelfQuoteCommand(command)) {
+    return quotes.titles.length > 0
+      ? quotes.titles.map((book) => ({ kind: 'title', book }))
+      : quotes.quotes.map((quote) => ({ kind: 'quote', quote }));
+  }
+  return results.items.map((item) => ({ kind: 'item', item }));
 }

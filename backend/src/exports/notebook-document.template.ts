@@ -1,5 +1,6 @@
 import { renderNotebookMarkdown } from '@matn/contracts';
 import { escapeHtml } from './html.js';
+import { HONORIFICS_FAMILY, honorificsFontFace } from './honorifics-font.js';
 
 export interface NotebookExport {
   title: string;
@@ -19,7 +20,7 @@ export function renderNotebookDocument(notebook: NotebookExport): string {
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><title>${escapeHtml(notebook.title)}</title>
-<style>${STYLES}</style></head>
+<style>${honorificsFontFace()}${STYLES}</style></head>
 <body>
 <header class="cover">
   <h1 dir="auto">${escapeHtml(notebook.title)}</h1>
@@ -34,7 +35,7 @@ ${body}
 const STYLES = `
 @page { size: A4; margin: 18mm 18mm 20mm; }
 * { box-sizing: border-box; }
-body { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 13pt; line-height: 1.85; color: #1b1b1b; margin: 0; }
+body { font-family: ${HONORIFICS_FAMILY}, 'Amiri', 'Noto Naskh Arabic', serif; font-size: 13pt; line-height: 1.85; color: #1b1b1b; margin: 0; }
 .cover { text-align: center; padding: 8mm 0 6mm; border-bottom: 1px solid #c9b88f; margin-bottom: 8mm; }
 .cover h1 { font-size: 24pt; margin: 0 0 2mm; }
 .meta { color: #6b5d3f; margin: 0; }

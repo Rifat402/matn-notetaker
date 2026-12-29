@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, importStubBook, selectInMatn, STUB_BOOK, test } from '../support/fixtures';
 
 test.describe('Reading and annotating a matn', () => {
@@ -27,10 +28,13 @@ test.describe('Reading and annotating a matn', () => {
     await importStubBook(page);
     await page.getByRole('button', { name: 'Highlighter' }).click();
     await page.getByRole('radio', { name: 'green' }).first().click();
+    // The mark shows before the server has it, so wait for the save before reloading.
+    const saved = savedMark(page);
     await selectInMatn(page, 'الرحمن');
 
     const mark = page.locator('[data-testid="matn"] .mark-highlight');
     await expect(mark).toHaveText('الرحمن');
+    await saved;
     await page.reload();
     await expect(mark).toHaveText('الرحمن');
   });
@@ -59,6 +63,7 @@ test.describe('Reading and annotating a matn', () => {
     await page.getByRole('button', { name: 'Pen', exact: true }).click();
     const paper = page.getByRole('article', { name: 'Book page' });
     const box = (await paper.boundingBox())!;
+    const saved = savedMark(page);
     await page.mouse.move(box.x + 100, box.y + 120);
     await page.mouse.down();
     for (let step = 1; step <= 10; step += 1) await page.mouse.move(box.x + 100 + step * 20, box.y + 120 + step * 5);
@@ -66,6 +71,7 @@ test.describe('Reading and annotating a matn', () => {
 
     const stroke = page.getByTestId('ink-stroke');
     await expect(stroke).toHaveCount(1);
+    await saved;
     await page.reload();
     await expect(stroke).toHaveCount(1);
 
@@ -85,3 +91,8 @@ test.describe('Reading and annotating a matn', () => {
     await expect(page.getByText('/ 2')).toBeVisible();
   });
 });
+
+/** Settles when the server has stored a new mark: the page shows one before that. */
+function savedMark(page: Page) {
+  return page.waitForResponse((response) => response.request().method() === 'POST' && /\/annotations$/.test(new URL(response.url()).pathname) && response.ok());
+}

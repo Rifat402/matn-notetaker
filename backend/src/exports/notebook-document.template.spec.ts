@@ -21,6 +21,12 @@ describe('renderNotebookDocument', () => {
     expect(html).not.toContain('href="/books');
   });
 
+  it('carries its own font for the honorific characters, which Amiri lacks', () => {
+    const html = renderNotebookDocument({ ...notebook, body: 'قال أبو هريرة \uFD41' });
+    expect(html).toMatch(/@font-face \{ font-family: 'Matn Honorifics'; src: url\(data:font\/woff2;base64,[A-Za-z0-9+/]{1000,}={0,2}\)/);
+    expect(html).toContain("font-family: 'Matn Honorifics', 'Amiri'");
+  });
+
   it('says so when the notebook is empty', () => {
     expect(renderNotebookDocument({ ...notebook, body: '  \n' })).toContain('الدفتر فارغ.');
   });
