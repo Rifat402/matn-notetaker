@@ -8,7 +8,12 @@ test.describe('The notes index', () => {
     await page.getByRole('button', { name: /Add note/ }).click();
     const note = page.getByRole('article', { name: 'Margin note' });
     await note.getByLabel('Note').fill('Noun, verb and particle');
+    // The note's words are saved when it loses focus; the tests then leave the page, so wait for that save.
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && /^\/api\/annotations\//.test(new URL(response.url()).pathname) && response.ok(),
+    );
     await note.getByLabel('Add a tag').fill('nahw');
+    await saved;
     await note.getByLabel('Add a tag').press('Enter');
     await expect(note.getByRole('list', { name: 'Tags' })).toContainText('nahw');
   });

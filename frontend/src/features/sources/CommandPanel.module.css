@@ -46,6 +46,32 @@
   color: var(--ink);
 }
 
+.honorific {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+
+.honorific .text,
+.honorific .example {
+  grid-column: 2;
+}
+
+.ligature {
+  grid-row: span 2;
+  font-family: var(--font-matn);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.found {
+  background: #f3e2a9;
+  color: inherit;
+  border-radius: 2px;
+}
+
 .example {
   color: var(--ink-soft);
   font-family: ui-monospace, monospace;

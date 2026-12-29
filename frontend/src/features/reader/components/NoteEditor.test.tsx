@@ -180,3 +180,127 @@ describe('NoteEditor links', () => {
     expect(note.value).toBe(`[صفحة 40](/books/${zad.id}/pages/40)`);
   });
 });
+
+describe('NoteEditor honorifics', () => {
+  it('offers the single character once an honorific is being written, and Tab puts it in', async () => {
+    const { user, note } = renderEditor();
+    await user.type(note, 'قال أبو هريرة رضي');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.type(note, ' الله عن');
+    const options = screen.getAllByRole('option');
+    expect(screen.getByRole('listbox', { name: 'Honorifics' })).toBeInTheDocument();
+    expect(options[0]).toHaveTextContent('رضي الله عنه');
+    expect(options[0]).toHaveTextContent('For the Companions');
+    expect(screen.getByRole('status')).toHaveTextContent('Tab replaces it with \uFD41');
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('status')).toHaveTextContent('Tab replaces it with \uFD42');
+    await user.keyboard('{ArrowUp}{Tab}');
+    expect(note.value).toBe('قال أبو هريرة \uFD41');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps Enter for a new line, and Escape leaves the words as they are', async () => {
+    const { user, note } = renderEditor();
+    await user.type(note, 'النبي صلى الله عليه وسلم');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.type(note, ' ');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(note.value).toBe('النبي صلى الله عليه وسلم ');
+  });
+
+  it('takes a bracketed short form, and writes out what no font can show yet', async () => {
+    const { user, note } = renderEditor();
+    await user.type(note, 'the Prophet (saw) ');
+    await user.keyboard('{Tab}');
+    expect(note.value).toBe('the Prophet \uFDFA ');
+    await user.type(note, 'شيخنا حفظه ال');
+    expect(screen.getByRole('status')).toHaveTextContent('Tab writes it in full');
+    await user.keyboard('{Tab}');
+    expect(note.value).toBe('the Prophet \uFDFA شيخنا حفظه الله');
+  });
+});
+
+describe('NoteEditor quotes from the shelf', () => {
+  const zad = { ...book, id: '22222222-2222-4222-8222-222222222222', title: 'زاد المستقنع', authorName: 'الحجاوي', pageCount: 400 };
+  const rawd = { ...book, id: '44444444-4444-4444-8444-444444444444', title: 'الروض المربع شرح زاد المستقنع', authorName: 'البهوتي', pageCount: 900 };
+  const notebook = { ...book, id: '33333333-3333-4333-8333-333333333333', title: 'فوائد الطهارة', source: 'notebook' as const, pageCount: 1 };
+
+  function useShelfAndBooks() {
+    const searches: string[] = [];
+    server.use(
+      http.get('/api/shelf', () =>
+        HttpResponse.json([
+          { ...shelfEntry, id: 'e1', book: zad },
+          { ...shelfEntry, id: 'e2', book: rawd },
+          { ...shelfEntry, id: 'e3', book: notebook },
+        ]),
+      ),
+      http.get('/api/books/:bookId/search', ({ params, request }) => {
+        const q = new URL(request.url).searchParams.get('q');
+        searches.push(`${params.bookId} ${q}`);
+        return HttpResponse.json({
+          hits: [
+            { pageIndex: 12, volume: '1', printedPage: 8, part: 'body', ordinal: 0, before: 'كتاب الطهارة: ', match: 'الْمَاءُ طَهُورٌ', after: ' لا ينجسه شيء' },
+            { pageIndex: 30, volume: null, printedPage: null, part: 'footnotes', ordinal: 0, before: '', match: 'الماء طهور', after: '…' },
+          ],
+          truncated: false,
+          storedPages: 40,
+          pageCount: 400,
+        });
+      }),
+      http.get(`/api/notebooks/${notebook.id}`, () =>
+        HttpResponse.json({ id: notebook.id, title: notebook.title, body: '# فوائد\n\nالماء الطهور هو الباقي على خلقته', updatedAt: '2026-12-01T00:00:00Z' }),
+      ),
+    );
+    return searches;
+  }
+
+  it('lists titles beside the commands, then searches the chosen book for the quoted words', async () => {
+    const searches = useShelfAndBooks();
+    const { user, note } = renderEditor();
+    await user.type(note, 'وفي المتن \\زا');
+    const title = await screen.findByRole('option', { name: /📖 زاد المستقنع/ });
+    expect(title).toHaveTextContent('الحجاوي · quote from it');
+    await user.click(title);
+    expect(note.value).toBe('وفي المتن \\زاد المستقنع."');
+    expect(await screen.findByRole('status')).toHaveTextContent('Type the words to find in زاد المستقنع');
+
+    await user.type(note, 'الماء طهور');
+    const first = await screen.findByRole('option', { name: /ج1 ص8/ });
+    expect(first).toHaveTextContent('كتاب الطهارة: الْمَاءُ طَهُورٌ لا ينجسه شيء');
+    expect(screen.getByRole('option', { name: /صفحة 30، الحاشية/ })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Only the 40 of 400 pages opened so far were searched.');
+    await user.keyboard('{Enter}');
+    expect(note.value).toBe(`وفي المتن «الْمَاءُ طَهُورٌ» ([زاد المستقنع، ج1 ص8](/books/${zad.id}/pages/12))`);
+    expect(searches).toEqual([`${zad.id} الماء طهور`]);
+  });
+
+  it('takes a title typed out, asks which one when it fits several, and keeps the words typed', async () => {
+    useShelfAndBooks();
+    const { user, note } = renderEditor();
+    await user.type(note, '\\المستقنع."الماء');
+    expect(await screen.findByRole('status')).toHaveTextContent('Several titles fit “المستقنع”: choose one');
+    await user.click(screen.getByRole('option', { name: /الروض المربع/ }));
+    expect(note.value).toBe('\\الروض المربع شرح زاد المستقنع."الماء');
+    expect(await screen.findAllByRole('option', { name: /ج1 ص8/ })).toHaveLength(1);
+  });
+
+  it('quotes a notebook by finding the words in its text', async () => {
+    useShelfAndBooks();
+    const { user, note } = renderEditor();
+    await user.type(note, '\\فوائد الطهارة."الطهور');
+    const found = await screen.findByRole('option', { name: /الماء الطهور هو/ });
+    expect(found.querySelector('mark')).toHaveTextContent('الطهور');
+    await user.keyboard('{Enter}');
+    expect(note.value).toBe(`«الطهور» ([فوائد الطهارة](/notebooks/${notebook.id}))`);
+  });
+
+  it('says when no title on the shelf fits', async () => {
+    useShelfAndBooks();
+    const { user, note } = renderEditor();
+    await user.type(note, '\\المغني."الماء');
+    expect(await screen.findByRole('status')).toHaveTextContent('Nothing on your shelf is called “المغني”');
+  });
+});

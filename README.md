@@ -33,6 +33,16 @@ al-Maktaba al-Shamela (or paste one in), then mark it up the way you would a pri
   title, author or folder; sort books by date added, last read or title
 - **Links between your notes and your books**: in a note or notebook, `\link.زاد:112` links to a
   page of a book on your shelf, `\page.112` to a page of the book you're in. Links open in the app
+- **Quote your own books and notebooks**: `\<title>."<words>"`, e.g. `\زاد المستقنع."الماء طهور"`, finds
+  the words in that book or notebook and inserts them with a link to the page they're on
+  (`«الماء طهور» (زاد المستقنع، ج1 ص8)`). Titles are typed in their own language; typing `\` and the
+  start of a title lists matching books and notebooks next to the commands. Shamela books are searched
+  over the pages opened so far, and the list says so
+- **Honorifics as single characters**: start writing one out (`رضي ال`, `صلى الله`, `رحمه`…) or a
+  bracketed short form (`(ra)`, `(saw)`, `(swt)`), and `Tab` replaces it with its character
+  (﵁ ﷺ ﷾ ﵀…). Covers Allah, the Prophet, the prophets, the Companions and scholars who have passed
+  away. For living scholars (حفظه الله), Unicode added the characters only in 2025 and no font draws
+  them yet, so those are completed as words
 - **Revision cards**: turn any highlight or note into a card (＋ Revise on the note, or "Revise these"
   in the notes index for everything a search matches). Review shows the passage hidden in its
   surroundings, you recall it, reveal it (`Space`) and say how well you knew it (`1`–`4`); cards you
@@ -278,6 +288,10 @@ State lives in four places, each for one kind of data:
 | Reader preferences        | Zustand store (persisted)   | Current tool, ink colour, font size           |
 | Shareable view state      | URL                         | Current page, notes search and filters        |
 | Transient UI              | Component state             | Open dialogs, note drafts, a stroke in progress |
+
+The honorific characters come from a small part of Noto Naskh Arabic (`matn-honorifics.woff2`,
+OFL), since Amiri has none of them; the app and the PDF renderer each carry a copy, rebuilt by
+`scripts/build-honorifics-font.py`.
 
 Query keys come from one factory. Marking the page is optimistic: a mark appears at once and rolls
 back if the server refuses it. Features are folders (`auth`, `library`, `reader`, `notes`, `notebooks`, `tags`, `sources`, `review`, `backup`)

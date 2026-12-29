@@ -1,6 +1,18 @@
 @import '@fontsource/amiri/400.css';
 @import '@fontsource/amiri/700.css';
 
+/*
+ * The Arabic honorific characters (﵁ ﵀ ﷾ …), which Amiri lacks, from Noto Naskh
+ * Arabic (OFL, see fonts/OFL.txt). Used for those characters only, so it can
+ * lead every font stack. Rebuilt by scripts/build-honorifics-font.py.
+ */
+@font-face {
+  font-family: 'Matn Honorifics';
+  src: url('./fonts/matn-honorifics.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+FD40-FD4F, U+FDCF, U+FDFE-FDFF;
+}
+
 :root {
   --paper: #fbf6e9;
   --paper-edge: #efe5c9;
@@ -15,8 +27,8 @@
   --surface: #ffffff;
   --radius: 8px;
   --shadow: 0 1px 2px rgb(43 33 24 / 8%), 0 8px 24px rgb(43 33 24 / 10%);
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-matn: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  --font-ui: 'Matn Honorifics', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-matn: 'Matn Honorifics', 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
   color: var(--ink);
   background: var(--desk);
   font-family: var(--font-ui);
